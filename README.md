@@ -64,8 +64,11 @@ Testler kökteki geliştirme bağımlılıklarıyla çalışır (Node 22+ ve Fir
 npm install
 npm test          # Firestore kural testleri (emülatörde) + tüm oyun mantığı testleri
 npm run test:logic  # yalnızca oyun mantığı testleri, emülatörsüz
+npm run check       # proje kuralları, statik testler ve HTML/CSS/erişilebilirlik denetimi
 ```
 
 **Önbellek sürümü:** Cloudflare JS/CSS dosyalarını saatlerce önbellekte tutar. Bir JS ya da CSS dosyası değiştiğinde `npm run bump` çalıştırılır; tüm yerel referanslara yeni ve ortak bir `?v=` sürümü yazılır. `tests/asset-versions.test.mjs` eksik ya da farklı sürümde CI'ı kırmızıya çevirir.
 
 `firestore.rules` yalnızca GitHub Actions ile yayımlanır: `main`'e gelen değişiklikte önce testler çalışır, geçerse kurallar yayına alınır. Elle `firebase deploy` yapılırsa `scripts/guard-rules-deploy.mjs` yerel kural dosyası `origin/main` ile aynı değilse yayını durdurur. Ayrıntılar: `FIREBASE_SETUP.md`.
+
+**Proje kuralları:** Tamamı `CLAUDE.md` dosyasındadır. Ölçülebilenleri `tests/project-rules.test.mjs` denetler; bir kural bozulursa site yayımlanmaz.

@@ -3,6 +3,7 @@ name: Deploy Oyun Arası
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -11,11 +12,32 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.event_name == 'pull_request' && github.ref || 'live' }}
   cancel-in-progress: true
 
 jobs:
+  # Proje kuralları (CLAUDE.md), oyun mantığı testleri ve HTML/CSS/erişilebilirlik denetimi. Biri başarısızsa yayın olmaz.
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install audit tools
+        run: npm ci --no-audit --no-fund
+
+      - name: Tests and audits
+        run: npm run check
+
   deploy:
+    needs: checks
+    if: github.event_name != 'pull_request'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -23,10 +45,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      # Sürüm ekleri, kodlayıcı ve oyun mantığı testleri (bağımlılık gerektirmez).
-      - name: Static tests
-        run: npm run test:static
 
       - name: Inject deployment-only Firebase config
         env:

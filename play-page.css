@@ -241,11 +241,7 @@ body.game-page { --frame: #10264b; --title: var(--accent); --title-shadow: var(-
   .play-panel-labels strong { font-size: 18px; }
   .play-live { padding: 5px 8px; font-size: 10px; }
   .play-options { order: 2; margin: 0 0 10px; color: var(--ink); }
-  .board-frame, .soon-stage { order: 3; }
   .progress-row { order: 4; }
-  .play-panel-footer { order: 5; }
-  .how-card { order: 8; }
-  .more-card { order: 10; }
   .play-panel-footer { order: 5; flex-direction: column; align-items: stretch; min-height: 0; margin: 0; padding: 12px; border-radius: 16px; background: var(--frame); }
   .play-panel-footer .scores { justify-content: space-between; }
   .play-panel-footer .scores .score-card { width: auto; padding: 0; border: 0; background: transparent; color: #fff; }
@@ -268,10 +264,10 @@ body.game-page { --frame: #10264b; --title: var(--accent); --title-shadow: var(-
   .play-undo:disabled { border-color: #c9c3b6; background: #fff; color: #8b8676; }
   .play-select select { border: 1px solid var(--line); }
   .play-record { color: var(--muted); }
-  .board-frame, .soon-stage { padding: 12px; border: 1px solid rgb(255 255 255 / .12); border-radius: 20px; background: rgb(255 255 255 / .1); box-shadow: none; }
+  .board-frame, .soon-stage { order: 3; padding: 12px; border: 1px solid rgb(255 255 255 / .12); border-radius: 20px; background: rgb(255 255 255 / .1); box-shadow: none; }
   .soon-stage { padding: 0; }
   .soon-overlay p { font-size: 17px; }
-  .how-card { border: 1px solid var(--line); background: var(--surface); }
+  .how-card { order: 8; border: 1px solid var(--line); background: var(--surface); }
   .how-card .shortcuts { margin: 0; padding: 16px 18px 18px; }
   .how-card summary { gap: 14px; padding: 16px 18px; cursor: pointer; }
   .how-card summary > span { flex: 1; }
@@ -282,7 +278,7 @@ body.game-page { --frame: #10264b; --title: var(--accent); --title-shadow: var(-
   .how-card[open] .how-chevron { transform: rotate(180deg); }
   .how-steps { padding: 0 18px 18px; }
   .how-steps li { font-size: 16px; }
-  .more-card { padding: 16px 0 0; border-top: 1px solid var(--line); border-radius: 0; background: none; }
+  .more-card { order: 10; padding: 16px 0 0; border-top: 1px solid var(--line); border-radius: 0; background: none; }
   .more-card h2 { font-size: 23px; }
   .more-card-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
   .more-card-grid .more-tile:nth-child(n + 3) { display: grid; }
@@ -332,11 +328,9 @@ html.game-fs-open :is(.modal-backdrop, .toast) { z-index: 1001; }
 
 .play-panel.is-fullscreen > .play-panel-footer { width: 100%; min-height: 0; flex-direction: row; align-items: center; gap: 14px; padding: 0 4px; border-radius: 0; background: transparent; }
 .play-panel.is-fullscreen .play-panel-footer .scores { flex-wrap: nowrap; gap: 16px; }
-.play-panel.is-fullscreen .play-panel-footer .score-card > span { font-size: 12px !important; }
-.play-panel.is-fullscreen .play-panel-footer .score-card > strong { font-size: 19px !important; white-space: nowrap; }
+.play-panel.is-fullscreen .play-panel-footer .score-card > span { color: rgb(255 255 255 / .82) !important; font-size: 12px !important; }
+.play-panel.is-fullscreen .play-panel-footer .score-card > strong { color: #fecf40 !important; font-size: 19px !important; white-space: nowrap; }
 .play-panel.is-fullscreen .play-panel-footer .status { flex: 1; min-width: 0; margin: 0; overflow: hidden; font-size: 13px; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
-
-}
 
 .fs-rotate-hint { position: absolute; top: calc(max(10px, env(safe-area-inset-top)) + 48px); left: 50%; z-index: 5; display: flex; align-items: center; gap: 10px; width: max-content; max-width: calc(100% - 28px); padding: 6px 6px 6px 14px; border-radius: 999px; background: rgb(8 14 30 / .88); color: #fff; font-size: 14px; font-weight: 700; box-shadow: 0 8px 22px rgb(0 0 0 / .3); transform: translateX(-50%); animation: fs-hint-in .25s ease-out; }
 @keyframes fs-hint-in { from { opacity: 0; transform: translate(-50%, -8px); } }
@@ -362,8 +356,6 @@ html.game-fs-open :is(.modal-backdrop, .toast) { z-index: 1001; }
   .play-panel.is-fullscreen .play-options :is(select, button, .play-button) { min-height: 34px; }
 }
 
-.play-panel.is-fullscreen .play-panel-footer .score-card > span { color: rgb(255 255 255 / .82) !important; }
-.play-panel.is-fullscreen .play-panel-footer .score-card > strong { color: #fecf40 !important; }
 
 /* Oyun içi onay kartı (game-dialog.js): tarayıcı penceresi yerine oyun panelinin üstünde, oyunun renkleriyle. */
 .game-confirm { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; padding: 18px; border-radius: inherit; background: color-mix(in srgb, var(--frame, #0d1b4c) 72%, transparent); backdrop-filter: blur(5px); animation: game-confirm-fade .14s ease-out; }
@@ -501,7 +493,13 @@ html.game-fs-open :is(.modal-backdrop, .toast) { z-index: 1001; }
   .stage-actions { margin-top: 7px; }
   .stage-actions .play-button, .board-frame > .game-result[data-flow='overlay'] .play-button { min-height: 34px; }
 }
-@media (prefers-reduced-motion: reduce) { .stage-card, .stage-record, .board-frame > [data-flow='overlay'] { animation: none; } }
+/* Az hareket isteyen oyuncuda bütün oyun panellerinin geçiş ve animasyonları anında biter. */
+@media (prefers-reduced-motion: reduce) {
+  .play-panel, .play-panel *, .play-panel *::before, .play-panel *::after {
+    animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important; transition-delay: 0s !important; scroll-behavior: auto !important;
+  }
+}
 .game-menu { padding: clamp(10px, 2vw, 22px); color: #fff; }
 .game-kicker { margin: 0 0 8px; color: var(--menu-accent, #fecf40); font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
 .game-menu h2 { margin: 0; font: 700 clamp(26px, 3.2vw, 40px) / 1.05 'Fredoka', sans-serif; letter-spacing: -.02em; }

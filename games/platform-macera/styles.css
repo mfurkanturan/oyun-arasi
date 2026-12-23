@@ -90,8 +90,6 @@ body[data-game='platform-macera'] .title-art .title-sub { display: block; margin
   .touch-buttons button { width: 70px; height: 70px; }
   .touch-buttons [data-action='jump'] { width: 80px; height: 80px; }
 }
-@media (prefers-reduced-motion: reduce) {
-}
 
 /* Tam ekran (game-shell.js ortak sistemi): oyun alanı çerçeve genişliğini doldurur; dokunmatik cihazda yatay
    ekranda kontroller oyun alanının üstüne biner, dikey ekranda altında kalır. */

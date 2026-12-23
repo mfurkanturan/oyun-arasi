@@ -60,7 +60,8 @@ jobs:
 
   deploy:
     needs: test
-    if: github.event_name != 'pull_request'
+    # Elle çalıştırılsa bile yalnızca main'deki kurallar yayımlanır.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - name: Check service account secret

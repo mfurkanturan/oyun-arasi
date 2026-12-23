@@ -6,10 +6,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Yayın yetkisi yalnızca deploy işindedir; testler (npm paketleri dahil) salt okuma ile çalışır.
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages-${{ github.event_name == 'pull_request' && github.ref || 'live' }}
@@ -37,7 +36,12 @@ jobs:
 
   deploy:
     needs: checks
-    if: github.event_name != 'pull_request'
+    # Elle çalıştırılsa bile yalnızca main yayımlanır.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

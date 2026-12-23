@@ -200,6 +200,14 @@ test('12: Okey çift tıklamayı yeniden çizilen taş öğesine değil taşın 
   assert.match(script.match(/function tapTile\([\s\S]*?\n\}/)[0], /lastTap\.tileId === tileId/);
 });
 
+test('28: canlıya yalnızca main yayımlanır, testler yayın yetkisi taşımaz', () => {
+  for (const name of ['deploy-pages.yml', 'deploy-firestore-rules.yml']) {
+    const workflow = read(`.github/workflows/${name}`).replaceAll('\r\n', '\n');
+    assert.match(workflow.slice(workflow.indexOf('\n  deploy:')), /if: github\.event_name != 'pull_request' && github\.ref == 'refs\/heads\/main'/, name);
+    assert.doesNotMatch(workflow.slice(0, workflow.indexOf('\n  deploy:')), /: write/, name);
+  }
+});
+
 test('12: hesap penceresinde hata mesajı yazılanları silmiyor', () => {
   const caught = [...read('account.js').matchAll(/catch \(\w+\) \{[\s\S]*?\n\s*\}/g)].map(match => match[0]).filter(body => body.includes('submit.disabled = false'));
   assert.equal(caught.length, 3);

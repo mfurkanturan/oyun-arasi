@@ -1,7 +1,7 @@
-import { createGame, playMove, newRound, resetScores, isValidGame } from './logic.js?v=mantik31';
-import { syncGameOnAccountChange } from '../../cloud-sync.js?v=mantik31';
-import { confirmDialog } from '../../game-dialog.js?v=mantik31';
-import { createStage } from '../../game-stage.js?v=mantik31';
+import { createGame, playMove, newRound, resetScores, isValidGame } from './logic.js?v=202612231714';
+import { syncGameOnAccountChange } from '../../cloud-sync.js?v=202612231714';
+import { confirmDialog } from '../../game-dialog.js?v=202612231714';
+import { createStage } from '../../game-stage.js?v=202612231714';
 // Oyun sonu kartı ortak sahne şablonundan (game-stage.js) gelir.
 const stage = createStage();
 let stageKey = '';

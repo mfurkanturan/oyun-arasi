@@ -1,8 +1,8 @@
-import { createGame, jump, slide, steer, start, pause, step } from './logic.js?v=mantik31';
-import { createParkurScene } from './scene.js?v=mantik31';
-import { audio } from './audio.js?v=mantik31';
-import { SCREEN_RIGHT, createFixedStep, createRecords, isTyping } from '../../game-runtime.js?v=mantik31';
-import { createStage } from '../../game-stage.js?v=mantik31';
+import { createGame, jump, slide, steer, start, pause, step } from './logic.js?v=202612231714';
+import { createParkurScene } from './scene.js?v=202612231714';
+import { audio } from './audio.js?v=202612231714';
+import { SCREEN_RIGHT, createFixedStep, createRecords, isTyping } from '../../game-runtime.js?v=202612231714';
+import { createStage } from '../../game-stage.js?v=202612231714';
 
 const canvas = document.getElementById('board');
 const scoreEl = document.getElementById('score');

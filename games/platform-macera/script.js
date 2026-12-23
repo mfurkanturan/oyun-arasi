@@ -1,9 +1,9 @@
-import { LEVELS, WORLDS } from './levels.js?v=202612231714';
-import { LEVEL_COUNT, STEP, campaignStats, createCampaign, createRun, finishCampaign, isValidCampaign, levelResult, mergeCampaigns, tick } from './logic.js?v=202612231714';
-import { createRenderer } from './render.js?v=202612231714';
-import { createAudio } from './audio.js?v=202612231714';
-import { syncGameOnAccountChange } from '../../cloud-sync.js?v=202612231714';
-import { createStage, createFlow } from '../../game-stage.js?v=202612231714';
+import { LEVELS, WORLDS } from './levels.js?v=202612231807';
+import { LEVEL_COUNT, STEP, campaignStats, createCampaign, createRun, finishCampaign, isValidCampaign, levelResult, mergeCampaigns, tick } from './logic.js?v=202612231807';
+import { createRenderer } from './render.js?v=202612231807';
+import { createAudio } from './audio.js?v=202612231807';
+import { syncGameOnAccountChange } from '../../cloud-sync.js?v=202612231807';
+import { createStage, createFlow } from '../../game-stage.js?v=202612231807';
 
 const SAVE_KEY = 'oyunarasi-platform-macera-v2';
 const OLD_SAVE_KEY = 'oyunarasi-platform-macera-v1';

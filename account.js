@@ -1,4 +1,4 @@
-import { loadFirebaseClient } from './cloud-sync.js?v=202612231714';
+import { loadFirebaseClient } from './cloud-sync.js?v=202612231807';
 
 const slot = document.querySelector('[data-account-root]');
 if (slot) {

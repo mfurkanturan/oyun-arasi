@@ -1,7 +1,7 @@
-import { createGame, nextLevel, steerPaddle, launchBall, step, pause, TUNNEL, PADDLE_Z, BALL_RADIUS } from './logic.js?v=202612231714';
-import { audio } from './audio.js?v=202612231714';
-import { SCREEN_RIGHT, createFixedStep, createRecords, isTyping } from '../../game-runtime.js?v=202612231714';
-import { createStage } from '../../game-stage.js?v=202612231714';
+import { createGame, nextLevel, steerPaddle, launchBall, step, pause, TUNNEL, PADDLE_Z, BALL_RADIUS } from './logic.js?v=202612231807';
+import { audio } from './audio.js?v=202612231807';
+import { SCREEN_RIGHT, createFixedStep, createRecords, isTyping } from '../../game-runtime.js?v=202612231807';
+import { createStage } from '../../game-stage.js?v=202612231807';
 
 const canvas = document.getElementById('board');
 const scoreEl = document.getElementById('score');

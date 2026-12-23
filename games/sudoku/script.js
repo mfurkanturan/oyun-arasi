@@ -1,7 +1,7 @@
-import { LEVELS, createGame, placeValue, clearCell, toggleNote, undo, giveHint, conflicts, noteValues, rowOf, colOf, boxOf, elapsedMilliseconds, pauseGame, resumeGame, isValidGame } from './logic.js?v=202612231714';
-import { syncGameOnAccountChange } from '../../cloud-sync.js?v=202612231714';
-import { confirmDialog } from '../../game-dialog.js?v=202612231714';
-import { createStage } from '../../game-stage.js?v=202612231714';
+import { LEVELS, createGame, placeValue, clearCell, toggleNote, undo, giveHint, conflicts, noteValues, rowOf, colOf, boxOf, elapsedMilliseconds, pauseGame, resumeGame, isValidGame } from './logic.js?v=202612231807';
+import { syncGameOnAccountChange } from '../../cloud-sync.js?v=202612231807';
+import { confirmDialog } from '../../game-dialog.js?v=202612231807';
+import { createStage } from '../../game-stage.js?v=202612231807';
 
 // Sekme gizliyken süre işlemez: gizlendiği an dondurulur, dönünce kaldığı yerden sürer (telefon kilidi de dahil).
 let hiddenAt = null;

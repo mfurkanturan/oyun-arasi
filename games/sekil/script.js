@@ -1,7 +1,7 @@
-import { SIZE, SHAPES, shapeSize, canPlace, linesToClear, createGame, placePiece, isValidGame } from './logic.js?v=202612231714';
-import { syncGameOnAccountChange } from '../../cloud-sync.js?v=202612231714';
-import { confirmDialog } from '../../game-dialog.js?v=202612231714';
-import { createStage } from '../../game-stage.js?v=202612231714';
+import { SIZE, SHAPES, shapeSize, canPlace, linesToClear, createGame, placePiece, isValidGame } from './logic.js?v=202612231807';
+import { syncGameOnAccountChange } from '../../cloud-sync.js?v=202612231807';
+import { confirmDialog } from '../../game-dialog.js?v=202612231807';
+import { createStage } from '../../game-stage.js?v=202612231807';
 
 const KEY = 'oyunarasi-sekil-v1';
 const boardElement = document.querySelector('#board');

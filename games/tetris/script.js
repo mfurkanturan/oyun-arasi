@@ -1,7 +1,7 @@
-import { COLS, ROWS, HIDDEN_ROWS, SHAPES, createGame, startGame, pauseGame, move, rotate, softDrop, hardDrop, holdPiece, tick, ghostPiece, pieceCells, isValidGame } from './logic.js?v=202612231714';
-import { syncGameOnAccountChange } from '../../cloud-sync.js?v=202612231714';
-import { confirmDialog } from '../../game-dialog.js?v=202612231714';
-import { createStage } from '../../game-stage.js?v=202612231714';
+import { COLS, ROWS, HIDDEN_ROWS, SHAPES, createGame, startGame, pauseGame, move, rotate, softDrop, hardDrop, holdPiece, tick, ghostPiece, pieceCells, isValidGame } from './logic.js?v=202612231807';
+import { syncGameOnAccountChange } from '../../cloud-sync.js?v=202612231807';
+import { confirmDialog } from '../../game-dialog.js?v=202612231807';
+import { createStage } from '../../game-stage.js?v=202612231807';
 
 const KEY = 'oyunarasi-tetris-v1';
 const REPEAT_DELAY_MS = 170;

@@ -91,8 +91,34 @@ test('15: Araba molaya geçince bütün girdileri ve motor sesini bırakıyor', 
   assert.match(pause, /updateAudioFrame\(0, 0, false, false, false\)/);
 });
 
+test('15: Denge Topu durunca, bitince ve sekme gizlenince yuvarlanma sesi susuyor', () => {
+  const script = read('games/denge-topu/script.js');
+  assert.match(script.match(/function updateButtons\(\) \{[\s\S]*?\n\}/)[0], /status !== 'running'\) \{[^}]*updateRolling\(0, false\)/);
+  assert.match(script.match(/'visibilitychange'[\s\S]*?\n\}\);/)[0], /updateButtons\(\)/);
+});
+
+test('15: mola tuşu basılı kalınca oyun açılıp kapanmıyor', () => {
+  const pausing = games.map(game => `games/${game}/script.js`).filter(path => /code === 'KeyP'/.test(read(path)));
+  assert.ok(pausing.length >= 5);
+  assert.deepEqual(failing(pausing, path => /repeat/.test(read(path).match(/code === 'KeyP'[\s\S]{0,160}/)[0])), []);
+});
+
+test('12: 3B oyunlarda kart açıkken Boşluk karttaki düğmeye kalıyor', () => {
+  const shaped = ['uzay', 'denge-topu', 'blok-kirici', 'mini-golf', 'parkur'];
+  assert.deepEqual(failing(shaped, game => /stage\.visible/.test(read(`games/${game}/script.js`).match(/'keydown'[\s\S]*?\n\}\);/)[0])), []);
+});
+
+test('16: 3B oyunlar sürekli üretilen parçalarda geometri ve malzemeyi paylaşıyor', () => {
+  for (const game of ['uzay', 'denge-topu', 'blok-kirici']) {
+    const makers = read(`games/${game}/script.js`).match(/function (getOrCreate\w+|buildBlocks3D)\([\s\S]*?\n\}/g);
+    assert.ok(makers.length >= 2, game);
+    const own = makers.flatMap(body => body.split('\n').filter(line => /new THREE\.\w+(Geometry|Material)\(/.test(line) && !line.includes('share(')));
+    assert.deepEqual(own, [], `${game}: her parça kendi kopyasını üretiyor`);
+  }
+});
+
 test('16: yumuşatma kare süresiyle doğrudan çarpılmıyor', () => {
-  assert.deepEqual(failing(games.map(game => `games/${game}/script.js`), path => !/Math\.min\(1, (elapsed|dt|delta) \*/.test(read(path))), []);
+  assert.deepEqual(failing(scripts.filter(path => path.startsWith('games/') && !path.endsWith('/logic.js')), path => !/Math\.min\(1, ?(elapsed|dt|delta) ?\*/.test(read(path))), []);
 });
 
 test('16: yeni 3B oyunlar sabit adımla ilerliyor', () => {

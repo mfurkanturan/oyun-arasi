@@ -54,7 +54,7 @@ export function initAds() {
     area.setAttribute('aria-label', side ? (side === 'left' ? 'Sol reklam' : 'Sağ reklam') : 'Reklam');
     area.innerHTML = '<span class="ad-label">Reklam</span><div class="ad-content"></div>';
     if (side) { document.body.append(area); document.body.classList.add('has-ad-rails'); }
-    else if (key === 'home') anchor.before(area); else anchor.after(area);
+    else anchor.after(area);
     placements.push({ area, slot, side });
   }
   const syncFullscreen = () => {

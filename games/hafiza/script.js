@@ -1,7 +1,7 @@
-import { createGame, flipCard, settleMismatch, elapsedMilliseconds, pauseGame, resumeGame, isValidGame } from './logic.js?v=202610212038';
-import { syncGameOnAccountChange } from '../../cloud-sync.js?v=202610212038';
-import { confirmDialog } from '../../game-dialog.js?v=202610212038';
-import { createStage } from '../../game-stage.js?v=202610212038';
+import { createGame, flipCard, settleMismatch, elapsedMilliseconds, pauseGame, resumeGame, isValidGame } from './logic.js?v=202612231945';
+import { syncGameOnAccountChange } from '../../cloud-sync.js?v=202612231945';
+import { confirmDialog } from '../../game-dialog.js?v=202612231945';
+import { createStage } from '../../game-stage.js?v=202612231945';
 // Oyun sonu kartı ortak sahne şablonundan (game-stage.js) gelir.
 const stage = createStage();
 let stageKey = '';

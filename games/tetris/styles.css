@@ -1,5 +1,5 @@
 /* Blok Düşür — well, side boxes, piece colors and touch pad. The page layout comes from play-page.css. */
-body[data-game='tetris'] { --frame: #5b2bb5; --title: #5b2bb5; --title-shadow: #3d1c7c; }
+body[data-game='tetris'] { --frame: #5b2bb5;  }
 
 .t-I { --block: #33c3e6; --edge: #1690ad; }
 .t-O { --block: #fecf40; --edge: #d9a514; }
@@ -59,9 +59,9 @@ body[data-game='tetris'] .goal-equation b.goal-light { letter-spacing: -.12em; c
 @media (prefers-reduced-motion: reduce) { .well.flash .cell.filled, .clear-pop.show { animation: none; } }
 
 /* Tam ekran: hücre boyutu çerçeve genişliğinden (yan sütunlar ve kuyu çerçevesi düşülerek) hesaplanır;
-   game-shell.js çerçeveyi ekrana sığdırır. Dokunmatik yatay ekranda tuşlar kuyunun sağına geçer. */
-.play-panel.is-fullscreen .board-frame { --cell: max(10px, calc((100cqw - 232px) / 10)); }
+   game-fit.js çerçeveyi sığdırır. Dokunmatik yatay ekranda tuşlar kuyunun sağına geçer. */
+.play-panel.is-fitted .board-frame { --cell: max(10px, calc((100cqw - 232px) / 10)); }
 @media (pointer: coarse) and (orientation: landscape) {
-  .play-panel.is-fullscreen .board-frame { --cell: max(10px, calc((100cqw - 232px - 184px) / 10)); grid-template-columns: auto 170px; align-items: center; column-gap: 14px; }
-  .play-panel.is-fullscreen .touch-pad { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: none; }
+  .play-panel.is-fitted .board-frame { --cell: max(10px, calc((100cqw - 232px - 184px) / 10)); grid-template-columns: auto 170px; align-items: center; column-gap: 14px; }
+  .play-panel.is-fitted .touch-pad { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: none; }
 }

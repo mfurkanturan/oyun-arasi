@@ -1,5 +1,5 @@
 /* Tavla — ahşap tahta, pullar, zarlar. Sayfa düzeni play-page.css'ten, menü ve sonuç kartı ortak .game-* sınıflarından gelir. */
-body[data-game='tavla'] { --frame: #4a2c19; --title: #b5462f; --title-shadow: #6b2616; --menu-accent: #f4c35a; }
+body[data-game='tavla'] { --frame: #4a2c19;  --menu-accent: #f4c35a; }
 
 .play-panel .board-frame { display: grid; }
 .tavla-game { display: grid; justify-items: center; }
@@ -61,8 +61,8 @@ body[data-game='tavla'] { --frame: #4a2c19; --title: #b5462f; --title-shadow: #6
   .tavla-board .checker.sliding, .tavla-board .die.rolling { transition: none; animation: none; }
 }
 
-/* Tam ekran: tahta çerçeve genişliğinden boyutlanır; game-shell.js çerçeveyi ekrana sığdırır. */
-.play-panel.is-fullscreen .tavla-table { width: 100%; }
+/* Sığdırılmış düzen: tahta çerçeve genişliğinden boyutlanır; game-fit.js çerçeveyi sığdırır. */
+.play-panel.is-fitted .tavla-table { width: 100%; }
 
 /* Sahne kısaysa (telefonda basık tahta) henüz açılmayan Online kartı menüde yer kaplamaz. */
 @container flow-layer (max-height: 640px) {

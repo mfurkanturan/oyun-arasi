@@ -19,50 +19,95 @@ const faceKey = tile => tile.fake ? 'fake' : `${tile.color}:${tile.number}`;
 const effectiveFace = (tile, jokerFace) => tile.fake ? jokerFace : { color: tile.color, number: tile.number };
 const isWild = (tile, jokerFace) => !tile.fake && tile.color === jokerFace.color && tile.number === jokerFace.number;
 
-function validSet(tiles, wilds) {
+function validSetFast(tiles) {
   if (tiles.length < 3 || tiles.length > 4) return false;
-  const natural = tiles.filter(tile => !wilds(tile));
-  if (!natural.length) return tiles.length <= 4;
-  if (natural.some(tile => tile.number !== natural[0].number)) return false;
-  const colors = natural.map(tile => tile.color);
-  return new Set(colors).size === colors.length && colors.length + (tiles.length - natural.length) <= 4;
+  let natNum = -1;
+  let colorMask = 0;
+  let natCount = 0;
+  for (let i = 0; i < tiles.length; i += 1) {
+    const t = tiles[i];
+    if (t.wild) continue;
+    if (natNum === -1) natNum = t.number;
+    else if (t.number !== natNum) return false;
+    const cBit = 1 << t.color;
+    if (colorMask & cBit) return false;
+    colorMask |= cBit;
+    natCount += 1;
+  }
+  return natCount + (tiles.length - natCount) <= 4;
 }
 
-function validRun(tiles, wilds) {
+function validRunFast(tiles) {
   if (tiles.length < 3 || tiles.length > 13) return false;
-  const natural = tiles.filter(tile => !wilds(tile));
-  if (!natural.length) return true;
-  if (natural.some(tile => tile.color !== natural[0].color)) return false;
-  const numbers = natural.map(tile => tile.number);
-  if (new Set(numbers).size !== numbers.length) return false;
-  const starts = [];
-  for (let start = 1; start + tiles.length - 1 <= 13; start += 1) starts.push(start);
-  // Türk Okey'inde 1, 13'ün ardından da gelebilir (12–13–1, 11–12–13–1 ...); 13–1–2 gibi başa saran dizi geçersizdir.
-  starts.push(15 - tiles.length);
-  return starts.some(start => {
-    const sequence = Array.from({ length: tiles.length }, (_, i) => ((start - 1 + i) % 13) + 1);
-    return numbers.every(number => sequence.includes(number));
-  });
+  let natColor = -1;
+  let numMask = 0;
+  let natCount = 0;
+  let minNum = 14;
+  let maxNum = 0;
+  let hasOne = false;
+  for (let i = 0; i < tiles.length; i += 1) {
+    const t = tiles[i];
+    if (t.wild) continue;
+    if (natColor === -1) natColor = t.color;
+    else if (t.color !== natColor) return false;
+    const n = t.number;
+    if (n === 1) hasOne = true;
+    if (n < minNum) minNum = n;
+    if (n > maxNum) maxNum = n;
+    const nBit = 1 << n;
+    if (numMask & nBit) return false;
+    numMask |= nBit;
+    natCount += 1;
+  }
+  if (natCount === 0) return true;
+  const len = tiles.length;
+  const minStart = Math.max(1, maxNum - len + 1);
+  const maxStart = Math.min(minNum, 14 - len);
+  for (let s = minStart; s <= maxStart; s += 1) {
+    let mask = 0;
+    for (let j = 0; j < len; j += 1) mask |= (1 << (s + j));
+    if ((numMask & mask) === numMask) return true;
+  }
+  if (hasOne) {
+    const s = 15 - len;
+    if (s >= 1 && s <= 13) {
+      let mask = 1 << 1;
+      for (let j = 0; j < len - 1; j += 1) mask |= (1 << (s + j));
+      if ((numMask & mask) === numMask) return true;
+    }
+  }
+  return false;
 }
 
-function groupType(tiles, jokerFace) {
-  const normalized = tiles.map(tile => ({ ...effectiveFace(tile, jokerFace), id: tile.id, wild: isWild(tile, jokerFace) }));
-  const wilds = tile => tile.wild;
-  if (validSet(normalized, wilds)) return 'set';
-  if (validRun(normalized, wilds)) return 'run';
+function fastGroupType(tiles) {
+  if (validSetFast(tiles)) return 'set';
+  if (validRunFast(tiles)) return 'run';
   return null;
 }
 
 function maskGroups(hand, jokerFace, minSize = 3) {
+  const norm = hand.map(tile => ({
+    id: tile.id,
+    color: tile.fake ? jokerFace.color : tile.color,
+    number: tile.fake ? jokerFace.number : tile.number,
+    wild: !tile.fake && tile.color === jokerFace.color && tile.number === jokerFace.number
+  }));
   const candidates = Array.from({ length: hand.length }, () => []);
   const limit = 1 << hand.length;
+  const buf = [];
   for (let mask = 1; mask < limit; mask += 1) {
     const size = popcount(mask);
     if (size < minSize || size > 13) continue;
-    const tiles = [];
-    for (let i = 0; i < hand.length; i += 1) if (mask & (1 << i)) tiles.push(hand[i]);
-    const type = groupType(tiles, jokerFace);
-    if (type) for (let i = 0; i < hand.length; i += 1) if (mask & (1 << i)) candidates[i].push({ mask, type });
+    buf.length = 0;
+    for (let i = 0; i < norm.length; i += 1) {
+      if (mask & (1 << i)) buf.push(norm[i]);
+    }
+    const type = fastGroupType(buf);
+    if (type) {
+      for (let i = 0; i < norm.length; i += 1) {
+        if (mask & (1 << i)) candidates[i].push({ mask, type });
+      }
+    }
   }
   return candidates;
 }
@@ -139,6 +184,32 @@ export function sortHand(hand, indicator, mode = 'series') {
     : faceOrder(a) - faceOrder(b) || a.id - b.id);
 }
 
+// Istakada taşı istenen yuvaya koyar ve yeni yerleşimi döndürür (layout: taş kimliği → yuva; cols: bir sıradaki yuva sayısı).
+// Yuva doluysa aynı sıradaki taşlar en yakın boşluğa doğru kayar; taş aynı sıradan geliyorsa boşalttığı yere doğru.
+// Sırada hiç boşluk yoksa iki taş yer değiştirir.
+export function moveOnRack(layout, tileId, target, cols) {
+  const from = layout[tileId];
+  const next = { ...layout, [tileId]: target };
+  const at = new Map(Object.entries(layout).filter(([id]) => Number(id) !== Number(tileId)).map(([id, slot]) => [slot, id]));
+  if (from === target || !at.has(target)) return next;
+  const rowStart = Math.floor(target / cols) * cols;
+  const inRow = slot => slot >= rowStart && slot < rowStart + cols;
+  const gap = direction => {
+    let slot = target;
+    while (inRow(slot) && at.has(slot)) slot += direction;
+    return inRow(slot) ? slot : null;
+  };
+  const order = Number.isInteger(from) && inRow(from) && from < target ? [-1, 1] : [1, -1];
+  for (const direction of order) {
+    const empty = gap(direction);
+    if (empty === null) continue;
+    for (let slot = target; slot !== empty; slot += direction) next[at.get(slot)] = slot + direction;
+    return next;
+  }
+  if (Number.isInteger(from)) next[at.get(target)] = from;
+  return next;
+}
+
 function shuffledSet(random) {
   const tiles = createSet();
   for (let i = tiles.length - 1; i > 0; i -= 1) {
@@ -146,6 +217,28 @@ function shuffledSet(random) {
     [tiles[i], tiles[j]] = [tiles[j], tiles[i]];
   }
   return tiles;
+}
+
+export function canClaimIndicator(state, player = 0) {
+  if (!state || state.indicatorClaimed || !state.indicator || !Array.isArray(state.hands?.[player])) return false;
+  const totalDiscards = state.discards.reduce((sum, pile) => sum + pile.length, 0);
+  if (totalDiscards > (state.dealer === player ? 0 : 1)) return false;
+  const ind = state.indicator;
+  return state.hands[player].some(tile => !tile.fake && tile.color === ind.color && tile.number === ind.number);
+}
+
+export function declareIndicator(state, player = 0) {
+  if (!canClaimIndicator(state, player)) return state;
+  const next = clone(state);
+  next.indicatorClaimed = true;
+  next.indicatorClaimer = player;
+  next.wins[player] += 1;
+  next.lastAction = { type: 'indicator', player };
+  if (next.wins[player] >= next.target) {
+    next.phase = 'match-over';
+    next.matchWinner = player;
+  }
+  return next;
 }
 
 export function createRound(random = Math.random, dealer = 0) {
@@ -165,14 +258,17 @@ export function createRound(random = Math.random, dealer = 0) {
   return {
     v: 1, phase: 'discard', dealer, turn: dealer, indicator, joker: nextFace(indicator),
     wall, hands, discards: [[], [], [], []], wins: [0, 0, 0, 0], roundWinner: null,
-    matchWinner: null, target: MATCH_TARGET, rounds: 0, lastAction: null
+    matchWinner: null, target: MATCH_TARGET, rounds: 0, lastAction: null,
+    indicatorClaimed: false, indicatorClaimer: null, finishType: null
   };
 }
 
 function clone(state) {
   return { ...state, indicator: { ...state.indicator }, joker: { ...state.joker },
     wall: [...state.wall], hands: state.hands.map(hand => [...hand]), discards: state.discards.map(pile => [...pile]),
-    wins: [...state.wins], lastAction: state.lastAction ? { ...state.lastAction } : null };
+    wins: [...state.wins], lastAction: state.lastAction ? { ...state.lastAction } : null,
+    indicatorClaimed: Boolean(state.indicatorClaimed), indicatorClaimer: state.indicatorClaimer ?? null,
+    finishType: state.finishType ?? null };
 }
 
 export function drawFromWall(state, player = state.turn) {
@@ -206,7 +302,22 @@ export function discardTile(state, player, tileId) {
   if (canFinish(next.hands[player], next.indicator)) {
     next.phase = 'round-over';
     next.roundWinner = player;
-    next.wins[player] += 1;
+    const wildDiscard = isWild(tile, next.joker);
+    const sevenPairs = isSevenPairs(next.hands[player], next.joker);
+    let finishType = 'normal';
+    let winCount = 1;
+    if (wildDiscard && sevenPairs) {
+      finishType = 'okey-pairs';
+      winCount = 4;
+    } else if (wildDiscard) {
+      finishType = 'okey';
+      winCount = 2;
+    } else if (sevenPairs) {
+      finishType = 'pairs';
+      winCount = 2;
+    }
+    next.finishType = finishType;
+    next.wins[player] += winCount;
     next.rounds += 1;
     if (next.wins[player] >= next.target) { next.phase = 'match-over'; next.matchWinner = player; }
   } else if (!next.wall.length) {
@@ -242,12 +353,21 @@ export function chooseBotDiscard(hand, indicator, level = 'medium', random = Mat
     const key = faceKey(tile);
     seenFaces.set(key, (seenFaces.get(key) || 0) + 1);
   }
-  const scored = hand.map((tile, index) => ({
-    id: tile.id,
-    score: scoreDiscard(hand, indicator, index),
-    knownCopies: level === 'hard' ? seenFaces.get(faceKey(tile)) || 0 : 0,
-    noise: random()
-  }));
+  const scoreCache = new Map();
+  const scored = hand.map((tile, index) => {
+    const key = faceKey(tile);
+    let score = scoreCache.get(key);
+    if (score === undefined) {
+      score = scoreDiscard(hand, indicator, index);
+      scoreCache.set(key, score);
+    }
+    return {
+      id: tile.id,
+      score,
+      knownCopies: level === 'hard' ? seenFaces.get(key) || 0 : 0,
+      noise: random()
+    };
+  });
   scored.sort((a, b) => b.score - a.score || b.knownCopies - a.knownCopies || a.noise - b.noise);
   if (level === 'medium' && random() < 0.2 && scored.length > 1) return scored[1].id;
   return scored[0].id;
@@ -256,20 +376,25 @@ export function chooseBotDiscard(hand, indicator, level = 'medium', random = Mat
 export function botTurn(state, level = 'medium', random = Math.random) {
   if (state.turn === 0) return state;
   const player = state.turn;
-  if (state.phase === 'discard') {
-    return discardTile(state, player, chooseBotDiscard(state.hands[player], state.indicator, level, random, state.discards.flat()));
+  let current = state;
+  if (canClaimIndicator(current, player)) {
+    current = declareIndicator(current, player);
+    if (current.phase === 'match-over') return current;
   }
-  if (state.phase !== 'draw') return state;
-  const top = state.discards[(player + 3) % 4].at(-1);
-  let next = state;
+  if (current.phase === 'discard') {
+    return discardTile(current, player, chooseBotDiscard(current.hands[player], current.indicator, level, random, current.discards.flat()));
+  }
+  if (current.phase !== 'draw') return current;
+  const top = current.discards[(player + 3) % 4].at(-1);
+  let next = current;
   if (top && level !== 'easy') {
-    const withDiscard = [...state.hands[player], top];
-    const discardScore = bestArrangement(withDiscard, state.indicator).covered;
-    const currentScore = bestArrangement(state.hands[player], state.indicator).covered;
-    if (discardScore >= currentScore + 3) next = drawDiscard(state, player);
+    const withDiscard = [...current.hands[player], top];
+    const discardScore = bestArrangement(withDiscard, current.indicator).covered;
+    const currentScore = bestArrangement(current.hands[player], current.indicator).covered;
+    if (discardScore >= currentScore + 3) next = drawDiscard(current, player);
   }
-  if (next === state) next = drawFromWall(state, player);
-  if (next.phase !== 'discard') return { ...clone(state), phase: 'round-over', rounds: state.rounds + 1, lastAction: { type: 'wall-empty' } };
+  if (next === current) next = drawFromWall(current, player);
+  if (next.phase !== 'discard') return { ...clone(current), phase: 'round-over', rounds: current.rounds + 1, lastAction: { type: 'wall-empty' } };
   return discardTile(next, player, chooseBotDiscard(next.hands[player], next.indicator, level, random, next.discards.flat()));
 }
 

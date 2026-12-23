@@ -1,7 +1,7 @@
-import { LEVELS, positionsFor, freeTiles, facesMatch, createGame, availablePairs, removePair, undo, giveHint, shuffleTiles, remainingTiles, elapsedMilliseconds, pauseGame, resumeGame, isValidGame } from './logic.js?v=202610212038';
-import { syncGameOnAccountChange } from '../../cloud-sync.js?v=202610212038';
-import { createStage } from '../../game-stage.js?v=202610212038';
-import { confirmDialog } from '../../game-dialog.js?v=202610212038';
+import { LEVELS, positionsFor, freeTiles, facesMatch, createGame, availablePairs, removePair, undo, giveHint, shuffleTiles, remainingTiles, elapsedMilliseconds, pauseGame, resumeGame, isValidGame } from './logic.js?v=202612231945';
+import { syncGameOnAccountChange } from '../../cloud-sync.js?v=202612231945';
+import { createStage } from '../../game-stage.js?v=202612231945';
+import { confirmDialog } from '../../game-dialog.js?v=202612231945';
 
 // Sekme gizliyken süre işlemez: gizlendiği an dondurulur, dönünce kaldığı yerden sürer (telefon kilidi de dahil).
 let hiddenAt = null;
@@ -89,9 +89,9 @@ function layoutBoard() {
   const layers = Math.max(...positions.map(p => p.z));
   const mobile = window.matchMedia('(max-width: 760px)').matches;
   const width = frameElement.clientWidth - (mobile ? 24 : 28) - 8;
-  const fullscreen = frameElement.closest('.play-panel')?.classList.contains('is-fullscreen');
-  const maxUnit = fullscreen ? Infinity : 34;
-  const height = mobile || fullscreen ? Infinity : Math.max(320, window.innerHeight - 330);
+  const fitted = frameElement.closest('.play-panel')?.classList.contains('is-fitted');
+  const maxUnit = fitted ? Infinity : 34;
+  const height = mobile || fitted ? Infinity : Math.max(320, window.innerHeight - 330);
   const depth = 0.22;
   const fit = Math.max(9, Math.min(maxUnit, width / (spanX + layers * depth), height / (spanY * 1.3 + layers * depth)));
   const zoomable = fit < ZOOM_BELOW;

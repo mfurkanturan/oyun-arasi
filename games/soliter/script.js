@@ -1,7 +1,7 @@
-import { SUITS, RANKS, DRAW_MODES, createGame, drawCards, moveCards, bestTarget, undo, canAutoComplete, autoStep, pickCards, suitOf, rankOf, isRed, cardName, elapsedMilliseconds, pauseGame, resumeGame, isValidGame } from './logic.js?v=202610212038';
-import { syncGameOnAccountChange } from '../../cloud-sync.js?v=202610212038';
-import { confirmDialog } from '../../game-dialog.js?v=202610212038';
-import { createStage } from '../../game-stage.js?v=202610212038';
+import { SUITS, RANKS, DRAW_MODES, createGame, drawCards, moveCards, bestTarget, undo, canAutoComplete, autoStep, pickCards, suitOf, rankOf, isRed, cardName, elapsedMilliseconds, pauseGame, resumeGame, isValidGame } from './logic.js?v=202612231945';
+import { syncGameOnAccountChange } from '../../cloud-sync.js?v=202612231945';
+import { confirmDialog } from '../../game-dialog.js?v=202612231945';
+import { createStage } from '../../game-stage.js?v=202612231945';
 
 // Sekme gizliyken süre işlemez: gizlendiği an dondurulur, dönünce kaldığı yerden sürer (telefon kilidi de dahil).
 let hiddenAt = null;
@@ -74,7 +74,7 @@ function measure() {
   const gap = mobile ? 5 : 10;
   const width = frameElement.clientWidth - (mobile ? 24 : 28);
   const minCardWidth = mobile ? 30 : 38;
-  const maxCardWidth = frameElement.closest('.play-panel')?.classList.contains('is-fullscreen') ? Infinity : 96;
+  const maxCardWidth = frameElement.closest('.play-panel')?.classList.contains('is-fitted') ? Infinity : 96;
   const w = Math.max(minCardWidth, Math.min(maxCardWidth, Math.floor((width - gap * 6) / 7)));
   size = { w, h: Math.round(w * 1.4), gap, mobile };
   tableElement.style.setProperty('--card-w', `${w}px`);

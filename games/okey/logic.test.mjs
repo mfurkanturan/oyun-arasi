@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSet, createRound, nextFace, bestArrangement, canFinish, drawFromWall, drawDiscard, discardTile, botTurn, chooseBotDiscard, isValidRound } from './logic.js';
+import { readFileSync } from 'node:fs';
+import { createSet, createRound, nextFace, bestArrangement, canFinish, drawFromWall, drawDiscard, discardTile, botTurn, chooseBotDiscard, isValidRound, canClaimIndicator, declareIndicator, moveOnRack } from './logic.js';
 
 const tiles = createSet();
 const tile = (color, number, copy = 0) => tiles.find(item => !item.fake && item.color === color && item.number === number && item.id % 2 === copy);
@@ -154,4 +155,96 @@ test('gösterge hiçbir zaman sahte okey olmaz ve okey yüzü her zaman belirlid
     assert.equal(round.indicator.fake, false);
     assert.ok(Number.isInteger(round.joker.color) && round.joker.number >= 1 && round.joker.number <= 13);
   }
+});
+
+test('gösterge taşı elinde olan oyuncu göstergeyi açabilir ve puan kazanır', () => {
+  const round = createRound(seeded(12));
+  const ind = round.indicator;
+  const matchTile = tile(ind.color, ind.number, 0).id === ind.id ? tile(ind.color, ind.number, 1) : tile(ind.color, ind.number, 0);
+  // Taşı oyuncunun eline verelim
+  round.hands[0][0] = matchTile;
+  assert.equal(canClaimIndicator(round, 0), true);
+  const claimed = declareIndicator(round, 0);
+  assert.equal(claimed.indicatorClaimed, true);
+  assert.equal(claimed.indicatorClaimer, 0);
+  assert.equal(claimed.wins[0], 1);
+  assert.equal(canClaimIndicator(claimed, 0), false);
+});
+
+test('okey taşı atarak bitildiğinde çift galibiyet (2 galibiyet) verilir', () => {
+  const indicator = tile(3, 13); // okey = siyah 1
+  const okeyTile = tile(3, 1);
+  const winningHand = [tile(0, 1), tile(1, 1), tile(2, 1), tile(0, 2), tile(0, 3), tile(0, 4),
+    tile(1, 5), tile(1, 6), tile(1, 7), tile(2, 8), tile(2, 9), tile(2, 10), tile(2, 11), tile(2, 12)];
+  const base = createRound(seeded(111));
+  const state = { ...base, phase: 'discard', turn: 0, indicator, joker: nextFace(indicator), hands: [
+    [...winningHand, okeyTile], ...base.hands.slice(1)
+  ], wins: [0, 0, 0, 0], discards: [[], [], [], []] };
+  const result = discardTile(state, 0, okeyTile.id);
+  assert.equal(result.phase, 'round-over');
+  assert.equal(result.finishType, 'okey');
+  assert.equal(result.wins[0], 2);
+});
+
+
+test('beşinci galibiyet göstergeyle gelirse maç biter ve kazananı bellidir', () => {
+  const round = createRound(seeded(12));
+  const { color, number, id } = round.indicator;
+  round.hands[0][0] = [0, 1].map(copy => tile(color, number, copy)).find(item => item.id !== id);
+  round.wins = [4, 0, 0, 0];
+  const claimed = declareIndicator(round, 0);
+  assert.equal(claimed.phase, 'match-over');
+  assert.equal(claimed.matchWinner, 0);
+  assert.equal(round.wins[0], 4, 'önceki durum değişmez');
+});
+
+test('bot göstergeyi açıp aynı turda taş atar; açtığı durumdan anlaşılır', () => {
+  const round = createRound(seeded(12), 1);
+  const { color, number, id } = round.indicator;
+  round.hands[1][0] = [0, 1].map(copy => tile(color, number, copy)).find(item => item.id !== id);
+  const after = botTurn(round, 'easy', seeded(3));
+  assert.equal(after.indicatorClaimed, true);
+  assert.equal(after.indicatorClaimer, 1);
+  assert.equal(after.lastAction.type, 'discard');
+});
+
+test('ıstaka: boş yuvaya koyunca başka taş kıpırdamaz', () => {
+  assert.deepEqual(moveOnRack({ 1: 0, 2: 1 }, 1, 5, 15), { 1: 5, 2: 1 });
+});
+
+test('ıstaka: ok tuşuyla komşu taşın üstüne gelince ikisi yer değiştirir', () => {
+  assert.deepEqual(moveOnRack({ 1: 0, 2: 1, 3: 2 }, 1, 1, 15), { 1: 1, 2: 0, 3: 2 });
+  assert.deepEqual(moveOnRack({ 1: 0, 2: 1, 3: 2 }, 3, 1, 15), { 1: 0, 2: 2, 3: 1 });
+});
+
+test('ıstaka: araya bırakılan taş ötekileri boşluğa doğru kaydırır', () => {
+  assert.deepEqual(moveOnRack({ 1: 0, 2: 1, 3: 2, 9: 20 }, 9, 1, 15), { 1: 0, 2: 2, 3: 3, 9: 1 });
+  assert.deepEqual(moveOnRack({ 1: 0, 2: 1, 3: 2 }, 1, 2, 15), { 1: 2, 2: 0, 3: 1 });
+});
+
+test('ıstaka: sıra doluysa taşlar başka sıraya taşmaz, iki taş yer değiştirir', () => {
+  const layout = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [i + 1, i]));
+  assert.deepEqual(moveOnRack({ ...layout, 50: 12 }, 50, 4, 10), { ...layout, 5: 12, 50: 4 });
+});
+
+test('ıstaka: rastgele 3000 taşımada taş kaybolmaz, iki taş aynı yuvaya düşmez', () => {
+  const random = seeded(77);
+  for (const cols of [10, 15]) {
+    let layout = Object.fromEntries(Array.from({ length: 15 }, (_, i) => [i + 1, i]));
+    for (let i = 0; i < 1500; i += 1) {
+      const id = 1 + Math.floor(random() * 15);
+      const target = Math.floor(random() * 30);
+      layout = moveOnRack(layout, id, target, cols);
+      assert.equal(layout[id], target);
+      assert.equal(new Set(Object.values(layout)).size, 15);
+      assert.ok(Object.values(layout).every(slot => slot >= 0 && slot < 30));
+    }
+  }
+});
+
+test('sayfa: gösterge galibiyeti rekora yazılır, sürükleme sütun sayısını varsaymaz', () => {
+  const script = readFileSync(new URL('./script.js', import.meta.url), 'utf8');
+  assert.match(script, /function claimIndicator\(\) \{[^}]*recordResults\(before, game\)/);
+  assert.equal(script.match(/declareIndicator\(game, 0\)/g).length, 1, 'gösterge tek yerden açılır');
+  assert.doesNotMatch(script, /rackRect\.width \/ \d+/);
 });

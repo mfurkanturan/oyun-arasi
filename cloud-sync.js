@@ -3,7 +3,7 @@
 let firebaseClient;
 
 export function loadFirebaseClient() {
-  firebaseClient ||= import('./firebase-client.js?v=202610212038');
+  firebaseClient ||= import('./firebase-client.js?v=202612231945');
   return firebaseClient;
 }
 

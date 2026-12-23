@@ -6,18 +6,20 @@
 // (detail.source: 'local' bu cihazdaki işlem, 'cloud' hesaptan gelen birleştirme).
 (function (global) {
   const KEY = 'oyunarasi-library-v1';
-  const MAX_ITEMS = 12;
+  // firestore.rules'taki sınırlarla aynı olmalı.
+  const MAX_FAVORITES = 60;
+  const MAX_RECENT = 12;
   const validId = id => typeof id === 'string' && /^[a-z0-9-]{1,24}$/.test(id);
 
   function normalize(data) {
     const source = data && typeof data === 'object' ? data : {};
-    const favorites = [...new Set((Array.isArray(source.favorites) ? source.favorites : []).filter(validId))].slice(0, MAX_ITEMS);
+    const favorites = [...new Set((Array.isArray(source.favorites) ? source.favorites : []).filter(validId))].slice(0, MAX_FAVORITES);
     const seen = new Set();
     const recent = (Array.isArray(source.recent) ? source.recent : [])
       .filter(entry => entry && validId(entry.id) && Number.isFinite(entry.at))
       .sort((a, b) => b.at - a.at)
       .filter(entry => !seen.has(entry.id) && seen.add(entry.id))
-      .slice(0, MAX_ITEMS)
+      .slice(0, MAX_RECENT)
       .map(entry => ({ id: entry.id, at: Math.round(entry.at) }));
     const favoritesUpdatedAt = Number.isFinite(source.favoritesUpdatedAt) ? Math.round(source.favoritesUpdatedAt) : 0;
     return { favorites, favoritesUpdatedAt, recent };

@@ -1,45 +1,38 @@
-// Sitenin tek başlığı: her sayfada <body>'nin ilk öğesi olan <header class="site-header"> aynı işaretlemeyi taşır.
-// Sayfaya göre değişen tek şey bağlantıların kök yoludur (./, ../, ../../). Harfle kendi giriş/yardım/istatistik
-// düğmelerini hesap alanında (.topbar-actions) tutar; bunun dışında o da aynıdır.
+// Ortak sayfa parçaları: başlık, konum çubuğu ve alt bilgi her sayfada scripts/page-parts.mjs'teki kaynakla aynıdır.
+// Fark çıkarsa `npm run pages` yeniden yazar. Harfle hesap alanında kendi giriş düğmesini taşır.
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
+import { applyParts } from '../scripts/page-parts.mjs';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
-const pages = ['index.html', 'rekorlarim/index.html', ...readdirSync(new URL('../games/', import.meta.url), { withFileTypes: true })
-  .filter(entry => entry.isDirectory()).map(entry => `games/${entry.name}/index.html`)];
-
-const headerOf = html => html.match(/<header class="site-header">[\s\S]*?<\/header>/)?.[0];
-const normalize = header => header
-  .replace(/\b(href|action)="(?:\.\/|(?:\.\.\/)+)/g, '$1="{kök}')
-  .replace(/<div class="topbar-actions">[\s\S]*?<\/div>/, '<div class="account-slot" data-account-root></div>')
-  .replace(/\s+/g, ' ');
+const games = readdirSync(new URL('../games/', import.meta.url), { withFileTypes: true }).filter(entry => entry.isDirectory()).map(entry => `games/${entry.name}/index.html`);
+const pages = ['index.html', 'rekorlarim/index.html', 'gizlilik/index.html', 'cerezler/index.html', ...games];
 
 test('her sayfada tek ve aynı başlık var', () => {
-  const reference = normalize(headerOf(read('index.html')));
   for (const page of pages) {
     const html = read(page);
-    const header = headerOf(html);
-    assert.ok(header, `${page}: başlık yok`);
-    assert.equal(html.match(/<header\b/g).length, 1, `${page}: birden fazla <header>`);
+    assert.equal(html.match(/<header\b/g)?.length, 1, `${page}: tek bir <header> olmalı`);
     assert.match(html, /<body[^>]*>\s*<header class="site-header">/, `${page}: başlık <body>'nin ilk öğesi olmalı`);
-    assert.equal(normalize(header), reference, `${page}: başlık açılış sayfasındakinden farklı`);
-    assert.match(html, /<link rel="stylesheet" href="[^"]*site-header\.css\?v=/, `${page}: site-header.css yüklenmiyor`);
+    assert.ok(applyParts(page, html) === html, `${page}: ortak parça elle değiştirilmiş; npm run pages çalıştır`);
+    const styles = [...html.matchAll(/<link rel="stylesheet" href="[^"]*?([\w-]+\.css)\?v=/g)].map(match => match[1]);
+    assert.equal(styles[0], 'tokens.css', `${page}: tasarım seti ilk yüklenen stil olmalı`);
+    assert.ok(styles.includes('site-header.css'), `${page}: site-header.css yüklenmiyor`);
   }
 });
 
-test('başlık logoda oyun kolunu, aramayı, iki menü bağlantısını ve hesap alanını içeriyor', () => {
-  const header = headerOf(read('index.html'));
+test('başlık logoyu, aramayı, iki menü bağlantısını ve hesap alanını içeriyor', () => {
+  const header = read('index.html').match(/<header class="site-header">[\s\S]*?<\/header>/)[0];
   assert.match(header, /class="brand-icon"/);
   assert.match(header, /<form class="site-search"[^>]*>[\s\S]*id="game-search"/);
-  assert.match(header, />Hemen oyna</);
-  assert.match(header, />Arkadaşlarınla oyna</);
+  assert.match(header, />Arkadaşınla oyna</);
+  assert.match(header, /href="[^"]*rekorlarim\/"[\s\S]*>Profilim</);
   assert.match(header, /data-account-root/);
+  assert.match(read('games/harfane/index.html'), /<div class="account-slot"><button class="account-button" id="auth-button"/);
 });
 
-test('eski başlık stilleri geri gelmiyor', () => {
-  for (const file of ['styles.css', 'game-shell.css', 'play-page.css']) {
-    const css = read(file);
-    assert.ok(!/\.(?:site-search|nav-link|all-games|topbar)(?![\w-])/.test(css), `${file}: başlık stili site-header.css dışında tanımlanmış`);
+test('başlık stilleri yalnızca site-header.css dosyasında', () => {
+  for (const file of ['styles.css', 'game-shell.css', 'play-page.css', 'rekorlarim/styles.css']) {
+    assert.ok(!/\.(?:site-search|nav-link|topbar)(?![\w-])/.test(read(file)), `${file}: başlık stili site-header.css dışında tanımlanmış`);
   }
 });

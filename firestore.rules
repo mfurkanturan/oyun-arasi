@@ -7,13 +7,13 @@ service cloud.firestore {
     }
 
     function knownGame(gameId) {
-      return gameId in ['2048', 'series', 'xox', 'hafiza', 'mayin-tarlasi', 'sudoku', 'sekil', 'kelime-avi', 'kelime-merdiveni', 'balon-patlat', 'tetris', 'soliter', 'mahjong', 'araba', 'platform-macera', 'tavla', 'okey', 'pisti', 'dort-tas']
+      return gameId in ['2048', 'series', 'xox', 'hafiza', 'mayin-tarlasi', 'sudoku', 'sekil', 'kelime-avi', 'kelime-merdiveni', 'balon-patlat', 'tetris', 'soliter', 'mahjong', 'araba', 'platform-macera', 'tavla', 'okey', 'pisti', 'dort-tas', 'parkur', 'uzay', 'denge-topu', 'mini-golf', 'blok-kirici']
         || gameId.matches('^daily-[0-9]{4}-[0-9]{2}-[0-9]{2}$');
     }
 
     function validGameStats(value) {
       return value is map
-        && value.keys().hasOnly(['2048', 'harfane', 'xox', 'hafiza', 'mayin-tarlasi', 'sudoku', 'sekil', 'kelime-avi', 'kelime-merdiveni', 'balon-patlat', 'tetris', 'soliter', 'mahjong', 'araba', 'platform-macera', 'tavla', 'okey', 'pisti', 'dort-tas'])
+        && value.keys().hasOnly(['2048', 'harfane', 'xox', 'hafiza', 'mayin-tarlasi', 'sudoku', 'sekil', 'kelime-avi', 'kelime-merdiveni', 'balon-patlat', 'tetris', 'soliter', 'mahjong', 'araba', 'platform-macera', 'tavla', 'okey', 'pisti', 'dort-tas', 'parkur', 'uzay', 'denge-topu', 'mini-golf', 'blok-kirici'])
         && (!('2048' in value) || value['2048'] is map)
         && (!('harfane' in value) || value.harfane is map)
         && (!('xox' in value) || value.xox is map)
@@ -32,14 +32,19 @@ service cloud.firestore {
         && (!('pisti' in value) || value.pisti is map)
         && (!('dort-tas' in value) || value['dort-tas'] is map)
         && (!('kelime-merdiveni' in value) || value['kelime-merdiveni'] is map)
-        && (!('balon-patlat' in value) || value['balon-patlat'] is map);
+        && (!('balon-patlat' in value) || value['balon-patlat'] is map)
+        && (!('parkur' in value) || value.parkur is map)
+        && (!('uzay' in value) || value.uzay is map)
+        && (!('denge-topu' in value) || value['denge-topu'] is map)
+        && (!('mini-golf' in value) || value['mini-golf'] is map)
+        && (!('blok-kirici' in value) || value['blok-kirici'] is map);
     }
 
-    // Favoriler ve son oynananlar (library.js); en fazla 12'şer öğe.
+    // Favoriler ve son oynananlar (library.js); en fazla 60 favori, 12 son oynanan.
     function validLibrary(value) {
       return value is map
         && value.keys().hasOnly(['favorites', 'favoritesUpdatedAt', 'recent'])
-        && (!('favorites' in value) || (value.favorites is list && value.favorites.size() <= 12))
+        && (!('favorites' in value) || (value.favorites is list && value.favorites.size() <= 60))
         && (!('recent' in value) || (value.recent is list && value.recent.size() <= 12))
         && (!('favoritesUpdatedAt' in value) || value.favoritesUpdatedAt is int);
     }
@@ -57,7 +62,7 @@ service cloud.firestore {
     }
 
     function validPlatformGame(gameId, data) {
-      return gameId in ['2048', 'xox', 'hafiza', 'mayin-tarlasi', 'sudoku', 'sekil', 'kelime-avi', 'kelime-merdiveni', 'balon-patlat', 'tetris', 'soliter', 'mahjong', 'araba', 'platform-macera', 'tavla', 'okey', 'pisti', 'dort-tas']
+      return gameId in ['2048', 'xox', 'hafiza', 'mayin-tarlasi', 'sudoku', 'sekil', 'kelime-avi', 'kelime-merdiveni', 'balon-patlat', 'tetris', 'soliter', 'mahjong', 'araba', 'platform-macera', 'tavla', 'okey', 'pisti', 'dort-tas', 'parkur', 'uzay', 'denge-topu', 'mini-golf', 'blok-kirici']
         && data.keys().hasOnly(['gameId', 'schemaVersion', 'state', 'stats', 'updatedAt', 'clientUpdatedAt', 'deviceCounters'])
         && data.keys().hasAll(['gameId', 'schemaVersion', 'state', 'stats', 'updatedAt'])
         && data.gameId == gameId && data.schemaVersion == 1

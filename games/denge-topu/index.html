@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#f8f4ec" />
+    <meta name="description" content="Gökyüzü platformlarında hızla yuvarlan, engellerden kaç ve dengeni koru. Oyun Arası&#x27;nda ücretsiz 3D Denge Topu oyna." />
+    <title>3D Denge Topu | Oyun Arası</title>
+    <link rel="icon" href="../../favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../tokens.css?v=202612231945" />
+    <link rel="stylesheet" href="../../account.css?v=202612231945" />
+    <link rel="stylesheet" href="../../site-header.css?v=202612231945" />
+    <link rel="stylesheet" href="../../game-shell.css?v=202612231945" />
+    <link rel="stylesheet" href="../../play-page.css?v=202612231945" />
+    <link rel="stylesheet" href="styles.css?v=202612231945" />
+    <script src="../../assets/vendor/three.min.js?v=202612231945"></script>
+    <script type="module" src="../../account.js?v=202612231945"></script>
+    <script type="module" src="script.js?v=202612231945"></script>
+    <script defer src="../../catalog.js?v=202612231945"></script>
+    <script defer src="../../library.js?v=202612231945"></script>
+    <script type="module" src="../../game-shell.js?v=202612231945"></script>
+    <link rel="stylesheet" href="../../ads.css?v=202612231945" />
+  </head>
+  <body class="game-page" data-game="denge-topu">
+    <header class="site-header">
+      <a class="brand" href="../../" aria-label="Oyun Arası ana sayfa"><svg class="brand-icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M15 12h18c6.5 0 9.6 4 11 10.5l2 9.5c1.1 5.2-1.9 8.5-5.6 8.5-2.7 0-4.5-1.7-6.1-4.2L32.7 34H15.3l-1.6 2.3c-1.6 2.5-3.4 4.2-6.1 4.2-3.7 0-6.7-3.3-5.6-8.5l2-9.5C5.4 16 8.5 12 15 12z" fill="currentColor" /><path d="M13 20.5h3.4v3.8h3.8v3.4h-3.8v3.8H13v-3.8H9.2v-3.4H13z" fill="var(--hole, #fff)" /><g fill="var(--hole, #fff)"><circle cx="33.5" cy="21.5" r="2.3" /><circle cx="38" cy="26" r="2.3" /><circle cx="33.5" cy="30.5" r="2.3" /><circle cx="29" cy="26" r="2.3" /></g></svg><span class="logo-word">OYUN<span>ARASI</span></span></a>
+      <form class="site-search" action="../../" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></svg><input id="game-search" name="q" type="search" placeholder="Oyun ara" autocomplete="off" aria-label="Oyunlarda ara" /></form>
+      <nav class="site-nav" aria-label="Ana gezinme">
+        <a class="search-link" href="../../?ara" aria-label="Oyun ara"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></svg></a>
+        <a class="nav-link" href="../../?kategori=friends#tum-oyunlar"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><circle cx="12" cy="6.5" r="3.2" /><circle cx="5" cy="9" r="2.5" /><circle cx="19" cy="9" r="2.5" /><path d="M6.5 19c0-3.6 2.4-6.3 5.5-6.3s5.5 2.7 5.5 6.3z" /><path d="M0.5 19c0-3 1.8-5.2 4.3-5.2 1 0 1.9.3 2.6.9C6.1 15.8 5.4 17.3 5.3 19z" /><path d="M23.5 19c0-3-1.8-5.2-4.3-5.2-1 0-1.9.3-2.6.9 1.3 1.1 2 2.6 2.1 4.3z" /></g></svg><span>Arkadaşınla oyna</span></a>
+        <a class="nav-link" href="../../rekorlarim/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v2h3v2.5c0 3-2.2 5.2-5 5.5-.8 1.6-2 2.6-3 2.9V18h3v3H8v-3h3v-2.1c-1-.3-2.2-1.3-3-2.9-2.8-.3-5-2.5-5-5.5V5h3zm0 4H5v.5c0 1.5.9 2.8 2.2 3.3C6.4 9.6 6 8.3 6 7zm12 0c0 1.3-.4 2.6-1.2 3.8 1.3-.5 2.2-1.8 2.2-3.3V7z" fill="currentColor" /></svg><span>Profilim</span></a>
+        <div class="account-slot" data-account-root></div>
+      </nav>
+    </header>
+    <div class="play-page">
+      <main class="play-layout">
+        <section class="play-panel" aria-label="3D Denge Topu oyunu">
+          <div class="play-bar">
+            <div class="scores" aria-label="Skorlar">
+              <div class="score-card"><span>SKOR</span><strong id="score">0</strong></div>
+              <div class="score-card"><span>EN İYİ</span><strong id="best-score">0</strong></div>
+            </div>
+            <div class="actions">
+              <button class="play-button play-new" id="new-game" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5" /></svg>Yeni oyun</button>
+              <button class="play-button play-undo" id="sound-button" type="button" aria-label="Sesi aç/kapat"><svg class="sound-icon sound-icon-on" viewBox="0 0 24 24" aria-hidden="true" width="18" height="18"><path d="M11 5L6 9H2v6h4l5 4V5z M15.5 8.5a5 5 0 0 1 0 7 M19 5a9.5 9.5 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="sound-icon sound-icon-off hidden" viewBox="0 0 24 24" aria-hidden="true" width="18" height="18"><path d="M11 5L6 9H2v6h4l5 4V5z M22 9l-6 6 M16 9l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sound-text">Ses</span></button>
+              <button class="play-button play-undo" id="pause-button" type="button" aria-keyshortcuts="P"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" /></svg><span>Başla</span></button>
+            </div>
+          </div>
+          <div class="board-frame">
+            <div class="slope-wrap">
+              <canvas class="slope-canvas" id="board" role="img" aria-label="3D Denge Topu pisti" aria-describedby="board-help"></canvas>
+            </div>
+            <div class="steer-pad" aria-label="Dokunmatik kontroller">
+              <button type="button" data-steer="-1" aria-label="Sola yönlendir">←</button>
+              <button type="button" data-steer="1" aria-label="Sağa yönlendir">→</button>
+            </div>
+          </div>
+          <p class="status" id="status" role="status" aria-live="polite">Başlamak için Başla'ya bas.</p>
+        </section>
+
+        <section class="game-details" aria-labelledby="game-title">
+        <nav class="crumbs" aria-label="Sayfa konumu"><a href="../../">Oyunlar</a><span aria-hidden="true">›</span><a href="../../?kategori=action#tum-oyunlar">Aksiyon</a><span aria-hidden="true">›</span><span aria-current="page">3D Denge Topu</span></nav>
+        <div class="play-intro">
+          <h1 id="game-title" class="game-title">3D Denge Topu</h1>
+          <span class="game-category" data-category="action">Aksiyon</span>
+          <p class="tagline">Yuvarlan, engellerden kaç, düşme!</p>
+        </div>
+
+        <details class="how-card" id="how-card" open>
+          <summary>
+            <svg class="how-book" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5C5.5 4.5 8.5 4.5 12 6.5c3.5-2 6.5-2 9-1v13c-2.5-1-5.5-1-9 1-3.5-2-6.5-2-9-1z M12 6.5v13" /></svg>
+            <span><strong>Nasıl oynanır?</strong><small>3D yüksek hızlı refleks topu</small></span>
+            <svg class="how-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          </summary>
+          <ol class="how-steps">
+            <li><strong>A / D</strong> veya <strong>← / →</strong> ile topu yönlendir.</li>
+            <li>Kırmızı engellerden kaç ve platformun kenarından boşluğa düşme!</li>
+            <li>Mavi elmasları toplayarak ekstra skor kazan ve en uzun mesafeye ulaş.</li>
+          </ol>
+
+          <section class="shortcuts" id="board-help" aria-label="Kontroller">
+            <h2>Kontroller</h2>
+            <div class="shortcut-keys">
+              <div class="key-note"><kbd>A / D</kbd><span>Sol / Sağ</span></div>
+              <div class="key-note"><kbd>← / →</kbd><span>Yönlendir</span></div>
+              <div class="key-note"><kbd>P</kbd><span>Mola</span></div>
+            </div>
+            <p class="save-state" id="save-state">Oyun bu cihazda saklanır.</p>
+          </section>
+        </details>
+
+        <aside class="goal-card" aria-labelledby="goal-title">
+          <h2 id="goal-title">Hedef</h2>
+          <p>Yüksek hızda uçuruma düşmeden dengede kalarak en uzun mesafeye ulaş ve rekor kır.</p>
+          <div class="goal-equation" aria-label="Dengede kal ve hızlan"><b class="goal-light">←</b><b class="goal-light">→</b><i>=</i><b class="goal-result">Denge</b></div>
+          <a class="goal-records" href="../../rekorlarim/">Rekorlarını gör</a>
+        </aside>
+        </section>
+
+        <aside class="more-card" aria-labelledby="more-games-title">
+          <a class="more-card-head" href="../../#tum-oyunlar"><h2 id="more-games-title">Bunları da dene</h2><span>Tümü</span></a>
+          <div class="more-card-grid" data-more-games data-limit="8"></div>
+        </aside>
+      </main>
+    </div>
+    <script type="module" src="../../ads.js?v=202612231945"></script>
+  </body>
+</html>

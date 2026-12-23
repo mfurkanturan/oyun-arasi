@@ -1,0 +1,82 @@
+/* 3D Denge Topu — slope rolling canvas, theme and controls */
+body[data-game='denge-topu'] {
+  --frame: #11673a;
+}
+
+body[data-game='denge-topu'] .board-frame {
+  position: relative;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  aspect-ratio: 9 / 14;
+  background: #080a14;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55), 0 0 20px rgba(32, 191, 107, 0.25);
+}
+
+body[data-game='denge-topu'] .slope-wrap {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+body[data-game='denge-topu'] .slope-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Dokunmatik Kontroller */
+body[data-game='denge-topu'] .steer-pad {
+  position: absolute;
+  bottom: 14px;
+  left: 14px;
+  right: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  pointer-events: none;
+  z-index: 10;
+}
+
+body[data-game='denge-topu'] .steer-pad button {
+  pointer-events: auto;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  background: rgba(8, 10, 20, 0.75);
+  color: #fff;
+  font-size: 22px;
+  font-weight: 700;
+  backdrop-filter: blur(8px);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  touch-action: manipulation;
+  transition: transform 0.1s ease, background 0.1s ease;
+}
+
+body[data-game='denge-topu'] .steer-pad button:active {
+  transform: scale(0.92);
+  background: rgba(32, 191, 107, 0.85);
+  border-color: #20bf6b;
+}
+
+/* Ses ve buton ikonları */
+.play-button .sound-icon {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.play-button .sound-icon.hidden {
+  display: none;
+}
+
+/* Tam ekran sığdırma kuralı (fullscreen.test.mjs ve game-shell.js için zorunlu) */
+/* Sığdırılmış düzende sahnenin genişliğini game-fit.js verir; oran korunur. */
+.play-panel.is-fitted .board-frame { width: var(--fs-fit-w, 100%); max-width: none; }

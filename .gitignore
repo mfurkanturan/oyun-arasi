@@ -6,3 +6,8 @@ ui-debug.log
 
 # Zıpkın çözücünün ara çıktıları
 tools/zipkin-out/
+
+# Araç çıktıları ve kişisel ayarlar
+.playwright-mcp/
+.codex-remote-attachments/
+.claude/settings.local.json

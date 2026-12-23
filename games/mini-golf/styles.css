@@ -1,0 +1,93 @@
+/* 3D Mini Golf — course canvas, slingshot aim and scorecard */
+body[data-game='mini-golf'] {
+  --frame: #176838;
+}
+
+body[data-game='mini-golf'] .board-frame {
+  position: relative;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  aspect-ratio: 9 / 14;
+  background: #0f241a;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45), 0 0 20px rgba(46, 213, 115, 0.2);
+}
+
+body[data-game='mini-golf'] .course-wrap {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+body[data-game='mini-golf'] .course-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Delik & Par Bilgisi HUD */
+body[data-game='mini-golf'] .hole-info-bar {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  right: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  pointer-events: none;
+  z-index: 10;
+}
+
+body[data-game='mini-golf'] .hole-badge {
+  background: rgba(15, 36, 26, 0.85);
+  border: 1px solid rgba(46, 213, 115, 0.4);
+  border-radius: 20px;
+  padding: 4px 12px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  backdrop-filter: blur(6px);
+}
+
+body[data-game='mini-golf'] .par-badge {
+  background: rgba(15, 36, 26, 0.85);
+  border: 1px solid rgba(255, 215, 0, 0.4);
+  border-radius: 20px;
+  padding: 4px 12px;
+  color: #ffd700;
+  font-size: 13px;
+  font-weight: 700;
+  backdrop-filter: blur(6px);
+}
+
+/* Nişan Alma Yardımcı Bilgisi */
+body[data-game='mini-golf'] .aim-hint {
+  position: absolute;
+  bottom: 16px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 13px;
+  font-weight: 600;
+  pointer-events: none;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+  z-index: 10;
+}
+
+/* Ses ve buton ikonları */
+.play-button .sound-icon {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.play-button .sound-icon.hidden {
+  display: none;
+}
+
+/* Tam ekran sığdırma kuralı (fullscreen.test.mjs ve game-shell.js için zorunlu) */
+/* Sığdırılmış düzende sahnenin genişliğini game-fit.js verir; oran korunur. */
+.play-panel.is-fitted .board-frame { width: var(--fs-fit-w, 100%); max-width: none; }

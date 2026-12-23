@@ -1,6 +1,7 @@
-import { createRound, nextRound, drawFromWall, drawDiscard, discardTile, botTurn, canFinish, sortHand, bestArrangement, isValidRound } from './logic.js?v=202610212038';
-import { syncGameOnAccountChange } from '../../cloud-sync.js?v=202610212038';
-import { createFlow, botDelay, bindChoices } from '../../game-flow.js?v=202610212038';
+import { createRound, nextRound, drawFromWall, drawDiscard, discardTile, botTurn, canFinish, sortHand, bestArrangement, isValidRound, canClaimIndicator, declareIndicator, moveOnRack } from './logic.js?v=202612231945';
+import { createAudio } from './audio.js?v=202612231945';
+import { syncGameOnAccountChange } from '../../cloud-sync.js?v=202612231945';
+import { createFlow, botDelay, bindChoices } from '../../game-flow.js?v=202612231945';
 
 const KEY = 'oyunarasi-okey-v1';
 const LEVEL_NAMES = { easy: 'Kolay', medium: 'Orta', hard: 'Zor' };
@@ -12,11 +13,11 @@ const $ = selector => document.querySelector(selector);
 const flow = createFlow({ menu: $('#menu-screen'), game: $('#game-screen'), result: $('#result-screen') });
 const rack = $('#rack');
 
-function blankSave() { return { game: null, level: 'medium', layout: {}, records: { matchWins: 0, roundWins: 0, hardWins: 0 } }; }
+function blankSave() { return { game: null, level: 'medium', layout: {}, sound: true, records: { matchWins: 0, roundWins: 0, hardWins: 0 } }; }
 function load() {
   try {
     const data = JSON.parse(localStorage.getItem(KEY));
-    return { ...blankSave(), ...(data || {}), game: isValidRound(data?.game) ? data.game : null,
+    return { ...blankSave(), ...(data || {}), sound: data?.sound !== false, game: isValidRound(data?.game) ? data.game : null,
       layout: data?.layout && typeof data.layout === 'object' ? data.layout : {},
       records: { ...blankSave().records, ...(data?.records || {}) } };
   } catch { return blankSave(); }
@@ -27,7 +28,10 @@ let game = saved.game;
 let selectedTile = null;
 let newTileId = null;
 let cancelBot = () => {};
-const setStatus = message => { $('#status').textContent = message; };
+const audio = createAudio(() => saved.sound !== false);
+// Gösterge haberi, sıradaki hamleye kadar durum satırının başında kalır.
+let notice = '';
+const setStatus = message => { $('#status').textContent = `${notice}${message}`; };
 
 function persist() {
   saved.game = game;
@@ -56,7 +60,9 @@ function tileView(tile, { selected = false, fresh = false, onClick } = {}) {
   node.innerHTML = tile.fake
     ? '<span class="num fake-mark">✿</span><i class="pip"></i>'
     : `<span class="num">${face.number}</span><i class="pip"></i>`;
-  if (onClick) node.addEventListener('click', onClick);
+  if (onClick) {
+    node.addEventListener('click', onClick);
+  }
   return node;
 }
 
@@ -95,13 +101,12 @@ function freeSlot(preferred) {
   return 0;
 }
 
-function moveTileToSlot(tileId, slot) {
-  if (!game || !Number.isInteger(slot) || slot < 0 || slot >= SLOTS) return;
+function moveTileToSlot(tileId, targetSlot) {
+  if (!game || !Number.isInteger(targetSlot) || targetSlot < 0 || targetSlot >= SLOTS) return;
   const from = saved.layout[tileId];
-  if (from === slot) return;
-  const occupant = game.hands[0].find(tile => saved.layout[tile.id] === slot);
-  if (occupant) saved.layout[occupant.id] = from;
-  saved.layout[tileId] = slot;
+  if (from === targetSlot) return;
+  audio.tileSlot();
+  saved.layout = moveOnRack(saved.layout, tileId, targetSlot, rackCols());
   persist();
   render();
 }
@@ -159,7 +164,7 @@ function arrange(mode) {
     const { groups } = bestArrangement(hand, game.indicator);
     const grouped = new Set(groups.flatMap(group => group.tiles.map(tile => tile.id)));
     const rest = sortHand(hand.filter(tile => !grouped.has(tile.id)), game.indicator, 'series');
-    blocks = [...groups.map(orderGroup), ...chunkBy(rest, tile => (isWild(tile) ? 'okey' : faceOf(tile).color))];
+    blocks = [...groups.map(orderGroup), rest];
   } else {
     const sorted = sortHand(hand, game.indicator, 'pairs');
     const same = chunkBy(sorted, tile => (isWild(tile) ? 'okey' : `${faceOf(tile).color}:${faceOf(tile).number}`));
@@ -179,15 +184,74 @@ function arrange(mode) {
 
 // ---- Çizim ----------------------------------------------------------------------------------
 
-const SEAT_NAMES = { 0: 'Sen', 1: 'Bot 1', 2: 'Bot 2', 3: 'Bot 3' };
+const SEAT_NAMES = { 0: 'Sen', 1: 'Niyazi', 2: 'Rıfkı Dayı', 3: 'Cemil' };
+const SEAT_AVATARS = { 0: 'SEN', 1: 'N', 2: 'R', 3: 'C' };
 const cornerOf = seat => ({ 0: $('#discard-target'), 1: $('#corner-1'), 2: $('#corner-2'), 3: $('#draw-discard') })[seat];
+
+function renderSound() {
+  const on = saved.sound !== false;
+  $('#sound-button .sound-icon-on')?.classList.toggle('hidden', !on);
+  $('#sound-button .sound-icon-off')?.classList.toggle('hidden', on);
+  const text = $('#sound-button .sound-text');
+  if (text) text.textContent = on ? 'Ses' : 'Sessiz';
+}
+
+function launchConfetti() {
+  const canvas = $('#confetti-canvas');
+  if (!canvas || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  ctx.scale(dpr, dpr);
+
+  const colors = ['#ffd354', '#d42a2a', '#1a63c9', '#2fae67', '#ffffff', '#e39b00'];
+  const pieces = Array.from({ length: 65 }, () => ({
+    x: Math.random() * rect.width,
+    y: Math.random() * -rect.height * 0.5,
+    w: 6 + Math.random() * 8,
+    h: 4 + Math.random() * 6,
+    color: colors[Math.floor(Math.random() * colors.length)],
+    vx: (Math.random() - 0.5) * 4,
+    vy: 2.5 + Math.random() * 4.5,
+    rot: Math.random() * 360,
+    vrot: (Math.random() - 0.5) * 12
+  }));
+
+  const start = performance.now();
+  let last = start;
+  function loop(now) {
+    const frames = Math.min(Math.max(now - last, 0), 100) * 0.06; // 60 kare/sn karşılığı
+    last = now;
+    const elapsed = now - start;
+    if (elapsed > 3200) {
+      ctx.clearRect(0, 0, rect.width, rect.height);
+      return;
+    }
+    ctx.clearRect(0, 0, rect.width, rect.height);
+    for (const p of pieces) {
+      p.x += p.vx * frames;
+      p.y += p.vy * frames;
+      p.rot += p.vrot * frames;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate((p.rot * Math.PI) / 180);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+}
 
 function renderSeats() {
   for (const seat of [0, 1, 2, 3]) {
     const element = $(`#seat-${seat}`);
     element.classList.toggle('is-turn', inPlay() && game.turn === seat);
     const detail = seat === 0 ? `${game.wins[0]} el` : `${LEVEL_NAMES[saved.level]} · ${game.wins[seat]} el`;
-    element.innerHTML = `<span class="avatar">${seat === 0 ? 'SEN' : `B${seat}`}</span><span class="seat-name"><strong>${SEAT_NAMES[seat]}</strong><small>${detail}</small></span>`;
+    element.innerHTML = `<span class="avatar">${SEAT_AVATARS[seat]}</span><span class="seat-name"><strong>${SEAT_NAMES[seat]}</strong><small>${detail}</small></span>`;
   }
 }
 
@@ -197,23 +261,21 @@ function renderCorners() {
     const pile = game.discards[seat];
     const top = pile.at(-1);
     corner.replaceChildren();
-    corner.dataset.label = seat === 0 ? 'Senin attığın' : `${SEAT_NAMES[seat]} attı`;
+    corner.dataset.label = seat === 0 ? (top ? 'Sen attın' : 'Senin yerin') : `${SEAT_NAMES[seat]} attı`;
     corner.dataset.depth = String(Math.min(pile.length, 3));
     corner.classList.toggle('is-empty', !top);
     corner.classList.toggle('just-discarded', Boolean(top) && game.lastAction?.type === 'discard' && game.lastAction.player === seat);
+    corner.classList.toggle('just-okey', Boolean(top) && game.lastAction?.type === 'discard' && game.lastAction.player === seat && isWild(top));
     if (top) {
-      const tile = tileView(top);
-      tile.style.setProperty('--tilt', `${((top.id * 37) % 11) - 5}deg`);
-      corner.append(tile);
+      corner.append(tileView(top));
     }
   }
   const take = $('#draw-discard');
   take.classList.toggle('can-act', canDraw() && game.discards[3].length > 0);
-  if (take.classList.contains('can-act')) take.dataset.label = 'Al';
   const target = $('#discard-target');
   target.classList.toggle('can-act', canDiscard());
   target.classList.toggle('is-armed', canDiscard() && selectedTile !== null);
-  if (canDiscard()) target.dataset.label = selectedTile !== null ? 'Buraya at' : 'Atacağın taş';
+  if (canDiscard()) target.dataset.label = selectedTile !== null ? 'Buraya bırak' : 'Senin yerin';
 }
 
 function renderRack() {
@@ -229,7 +291,7 @@ function renderRack() {
       slot.append(tileView(tile, {
         selected: tile.id === selectedTile,
         fresh: tile.id === newTileId,
-        onClick: event => { if (!suppressClick) toggleSelect(tile.id, event); }
+        onClick: event => { if (!suppressClick) tapTile(tile.id, event); }
       }));
     }
     slots.push(slot);
@@ -240,6 +302,7 @@ function renderRack() {
 
 function render() {
   if (!game) return;
+  renderSound();
   renderSeats();
   renderCorners();
   renderRack();
@@ -249,16 +312,72 @@ function render() {
   $('#wall-count').textContent = game.wall.length;
   $('#indicator-tile').replaceChildren(tileView(game.indicator));
 
-  const finishing = canDiscard() && selectedTile !== null && canFinish(game.hands[0].filter(tile => tile.id !== selectedTile), game.indicator);
+  const claimBtn = $('#claim-indicator-button');
+  const hasIndicator = inPlay() && canClaimIndicator(game, 0);
+  if (claimBtn) claimBtn.classList.toggle('hidden', !hasIndicator);
+
+  // Bitiş kontrolü: Seçili taş atılınca el bitiyorsa (anında ve hafif!)
+  const finishing = canDiscard() && selectedTile !== null && canFinish(game.hands[0].filter(t => t.id !== selectedTile), game.indicator);
   $('#discard-button').disabled = !canDiscard() || selectedTile === null;
   $('#finish-button').hidden = !finishing;
-  $('#tools-hint').textContent = canDiscard() ? (selectedTile === null ? 'Atacağın taşı seç' : finishing ? 'Bu taşı atarsan el biter!' : '') : canDraw() ? 'Ortadan çek ya da soldakinin taşını al' : '';
+
+  // Banner: Gösterge veya bitiş anında yönlendirme
+  const banner = $('#okey-banner');
+  if (banner) {
+    if (hasIndicator) {
+      banner.classList.remove('hidden');
+      banner.innerHTML = '✨ <strong>GÖSTERGEN VAR!</strong> Açıp +1 galibiyet kazanmak için tıkla';
+      banner.onclick = claimIndicator;
+    } else if (finishing) {
+      banner.classList.remove('hidden');
+      banner.innerHTML = '🏆 <strong>ELİN BİTTİ!</strong> Bitirmek için son taşını masaya at veya buraya tıkla!';
+      banner.onclick = () => discardAction(selectedTile);
+    } else {
+      banner.classList.add('hidden');
+      banner.onclick = null;
+    }
+  }
+
+  // Durum ve Yönlendirme Çubuğu
+  const guidanceTurn = $('#guidance-turn');
+  const guidanceAction = $('#guidance-action');
+  if (guidanceTurn && guidanceAction) {
+    if (!inPlay()) {
+      guidanceTurn.textContent = '🏁 Oyun Bitti';
+      guidanceTurn.className = 'guidance-turn is-ended';
+      guidanceAction.textContent = game.roundWinner === 0 ? 'Tebrikler, bu eli kazandın!' : 'Sonraki ele geç.';
+    } else if (game.turn === 0) {
+      guidanceTurn.textContent = '🟢 Sıra Sende';
+      guidanceTurn.className = 'guidance-turn is-you';
+      if (canDraw()) {
+        guidanceAction.textContent = 'Desteden çek ya da soldaki taşı al.';
+      } else if (canDiscard()) {
+        if (finishing) {
+          guidanceAction.textContent = '🏆 Elin bitti! Son taşı masaya at veya Bitir\'e bas.';
+        } else if (selectedTile !== null) {
+          guidanceAction.textContent = 'Taşı masaya bırak veya sağdaki "Taşı at" butonuna bas.';
+        } else {
+          guidanceAction.textContent = 'Atacağın taşa çift tıkla veya masaya sürükle.';
+        }
+      }
+    } else {
+      guidanceTurn.textContent = `⏳ ${SEAT_NAMES[game.turn]}`;
+      guidanceTurn.className = 'guidance-turn is-bot';
+      guidanceAction.textContent = game.phase === 'draw' ? `${SEAT_NAMES[game.turn]} taş çekiyor…` : `${SEAT_NAMES[game.turn]} taş atıyor…`;
+    }
+  }
+
+  $('#tools-hint').textContent = canDiscard()
+    ? (finishing ? '🏆 El bitti! Taşı masaya at veya Bitir!' : selectedTile === null ? 'Taşa çift tıkla veya sürükle' : 'Taşı at veya bırak')
+    : canDraw()
+    ? 'Taş çek (deste veya sol)'
+    : '';
 
   $('#score-human').textContent = game.wins[0];
   $('#score-bots').textContent = game.wins.slice(1).reduce((sum, value) => sum + value, 0);
   $('#menu-button').hidden = false;
-  if (game.phase === 'draw') setStatus(game.turn === 0 ? 'Sıra sende: ortadaki desteden çek ya da Bot 3\'ün attığı taşı al.' : `${SEAT_NAMES[game.turn]} oynuyor…`);
-  else if (game.phase === 'discard') setStatus(game.turn === 0 ? 'Bir taş seç ve sağ alttaki alana at (sürükleyebilirsin de).' : `${SEAT_NAMES[game.turn]} taş atıyor…`);
+  if (game.phase === 'draw') setStatus(game.turn === 0 ? 'Sıra sende: desteden çek ya da soldaki taşı al.' : `${SEAT_NAMES[game.turn]} oynuyor…`);
+  else if (game.phase === 'discard') setStatus(game.turn === 0 ? (finishing ? 'Tebrikler! Eli bitirmek için taşı at.' : 'Atacağın taşa çift tıkla veya sürükleyerek masaya at.') : `${SEAT_NAMES[game.turn]} taş atıyor…`);
   $('#continue-card').hidden = game.phase === 'match-over';
   $('#continue-copy').textContent = game.phase === 'round-over' ? 'Sonraki ele geç.' : `${game.wins[0]}–${game.wins.slice(1).reduce((a, b) => a + b, 0)} el galibiyeti`;
 }
@@ -267,14 +386,27 @@ function refresh() { render(); }
 
 // ---- Oyuncu hamleleri -----------------------------------------------------------------------
 
+// Çift tıklama taşın kimliğine göre sayılır: ilk tıklama ıstakayı yeniden çizdiği için tarayıcının çift tıklama
+// olayı silinmiş bir öğeye gidebilir. Klavyeden gelen tıklama (detail 0) sayılmaz.
+const DOUBLE_TAP_MS = 400;
+let lastTap = { tileId: null, time: 0 };
+function tapTile(tileId, event) {
+  const isDouble = event.detail > 0 && lastTap.tileId === tileId && event.timeStamp - lastTap.time < DOUBLE_TAP_MS;
+  lastTap = isDouble || !event.detail ? { tileId: null, time: 0 } : { tileId, time: event.timeStamp };
+  if (isDouble && canDiscard()) discardAction(tileId);
+  else toggleSelect(tileId);
+}
+
 function toggleSelect(tileId) {
   if (!canDiscard()) return;
   selectedTile = selectedTile === tileId ? null : tileId;
+  if (selectedTile !== null) audio.tileSelect();
   render();
   rack.querySelector(`[data-tile-id="${tileId}"]`)?.focus({ preventScroll: true });
 }
 
 function afterDraw(slot) {
+  audio.tileDraw();
   const tile = game.hands[0].at(-1);
   newTileId = tile.id;
   saved.layout[tile.id] = freeSlot(slot);
@@ -295,11 +427,27 @@ function takeDiscard(slot) {
   if (game.phase === 'discard') afterDraw(slot);
 }
 
+function claimIndicator() {
+  if (!canClaimIndicator(game, 0)) return;
+  const before = game;
+  game = declareIndicator(game, 0);
+  audio.indicator();
+  notice = '✨ Göstergeyi açtın, +1 el galibiyeti. ';
+  recordResults(before, game); // Beşinci galibiyet göstergeyle de gelebilir.
+  persist();
+  render();
+  if (!inPlay()) showResult();
+}
+
 function discardAction(tileId = selectedTile) {
   if (tileId === null || !canDiscard()) return;
+  const tile = game.hands[0].find(t => t.id === tileId);
+  const okeyThrow = tile && isWild(tile);
   const before = game;
   game = discardTile(game, 0, tileId);
   if (game === before) return;
+  notice = '';
+  if (okeyThrow) audio.okeyDiscard(); else audio.tileDiscard();
   selectedTile = null;
   newTileId = null;
   delete saved.layout[tileId];
@@ -317,24 +465,54 @@ let suppressClick = false;
 function startDrag(event, kind, source, tileId = null) {
   if (event.button !== 0 || !game) return;
   drag = { kind, source, tileId, x: event.clientX, y: event.clientY, moved: false, ghost: null, target: null };
-  source.setPointerCapture?.(event.pointerId);
+}
+
+// Sıra ve sütun sayısı ekran genişliğine göre değişir; yuva, ekrandaki gerçek yerinden bulunur.
+function nearestSlot(x, y) {
+  let best = null;
+  let bestDistance = Infinity;
+  for (const element of rack.children) {
+    const rect = element.getBoundingClientRect();
+    const distance = Math.hypot(x - rect.left - rect.width / 2, y - rect.top - rect.height / 2);
+    if (distance < bestDistance) { bestDistance = distance; best = element; }
+  }
+  return { type: 'slot', element: best, slot: Number(best.dataset.slot) };
 }
 
 function dropTargetAt(x, y) {
   const element = document.elementFromPoint(x, y);
-  if (!element) return null;
-  const slot = element.closest('.okey-rack .slot');
+  const rackRect = rack.getBoundingClientRect();
+
+  // Çekilen taş ıstakanın çevresine bırakılsa da en yakın yuvaya gelir.
+  if (drag?.kind === 'wall' || drag?.kind === 'discard') {
+    if (element?.closest('.okey-rack, .okey-tools, .okey-guidance-bar') || y >= rackRect.top - 30) return nearestSlot(x, y);
+  }
+
+  // Istakadaki taşı sürükleme
+  if (drag?.kind === 'tile') {
+    if (element?.closest('.okey-rack') || y >= rackRect.top - 15) return nearestSlot(x, y);
+    if (canDiscard()) {
+      if (element?.closest('#discard-target, .corner-br, #okey-banner, #finish-button')) {
+        return { type: 'discard', element: $('#discard-target') };
+      }
+      const felt = element?.closest('.okey-felt');
+      if (felt || y < rackRect.top - 20) {
+        return { type: 'discard', element: $('#discard-target') };
+      }
+    }
+  }
+
+  const slot = element?.closest('.okey-rack .slot');
   if (slot) return { type: 'slot', element: slot, slot: Number(slot.dataset.slot) };
-  if (element.closest('.okey-rack')) return { type: 'rack', element: rack, slot: null };
-  if (drag.kind === 'tile' && element.closest('#discard-target')) return { type: 'discard', element: $('#discard-target') };
+  if (element?.closest('.okey-rack')) return { type: 'rack', element: rack, slot: null };
   return null;
 }
 
 function markTarget(target) {
-  drag.target?.element.classList.remove('is-drop');
+  drag.target?.element?.classList?.remove('is-drop');
   drag.target = target;
   const valid = target && (target.type !== 'discard' || canDiscard()) && (drag.kind === 'tile' || target.type !== 'discard');
-  if (valid) target.element.classList.add('is-drop');
+  if (valid && target.element?.classList) target.element.classList.add('is-drop');
 }
 
 window.addEventListener('pointermove', event => {
@@ -343,17 +521,24 @@ window.addEventListener('pointermove', event => {
   if (!drag.moved) {
     drag.moved = true;
     const rect = drag.source.getBoundingClientRect();
-    const ghost = drag.kind === 'wall' ? Object.assign(document.createElement('div'), { className: 'tile tile-back' }) : drag.source.cloneNode(true);
-    ghost.classList.add('drag-ghost');
-    ghost.classList.remove('is-selected');
+    let ghost;
+    if (drag.kind === 'wall') {
+      ghost = document.createElement('div');
+      ghost.className = 'tile tile-back drag-ghost';
+    } else {
+      ghost = drag.source.cloneNode(true);
+      ghost.classList.add('drag-ghost');
+      ghost.classList.remove('is-selected');
+    }
     ghost.style.setProperty('--tile-w', `${rect.width}px`);
-    drag.offset = { x: event.clientX - rect.left, y: event.clientY - rect.top };
-    if (drag.kind === 'wall') drag.offset = { x: rect.width / 2, y: rect.height / 2 };
+    ghost.style.width = `${rect.width}px`;
+    ghost.style.height = `${rect.height}px`;
+    drag.offset = { x: rect.width / 2, y: rect.height / 2 };
     document.body.append(ghost);
     drag.ghost = ghost;
     if (drag.kind === 'tile') drag.source.classList.add('is-lifted');
   }
-  drag.ghost.style.transform = `translate(${event.clientX - drag.offset.x}px, ${event.clientY - drag.offset.y}px) rotate(3deg) scale(1.08)`;
+  drag.ghost.style.transform = `translate(${event.clientX - drag.offset.x}px, ${event.clientY - drag.offset.y}px) scale(1.04)`;
   markTarget(dropTargetAt(event.clientX, event.clientY));
 });
 
@@ -363,7 +548,7 @@ function endDrag(event) {
   drag = null;
   current.ghost?.remove();
   current.source.classList.remove('is-lifted');
-  current.target?.element.classList.remove('is-drop');
+  current.target?.element?.classList?.remove('is-drop');
   if (!current.moved) return;
   suppressClick = true;
   setTimeout(() => { suppressClick = false; }, 0);
@@ -414,14 +599,36 @@ function recordResults(previous, current) {
 
 function showResult() {
   cancelBot(); selectedTile = null;
+  const names = [SEAT_NAMES[0], SEAT_NAMES[1], SEAT_NAMES[2], SEAT_NAMES[3]].join('–');
   const total = game.wins.join('–');
   $('#result-kicker').textContent = game.phase === 'match-over' ? 'MAÇ BİTTİ' : 'EL BİTTİ';
-  $('#result-title').textContent = game.phase === 'match-over'
-    ? game.matchWinner === 0 ? 'Maçı kazandın!' : `${SEAT_NAMES[game.matchWinner]} maçı kazandı.`
-    : game.roundWinner === null ? 'Taşlar tükendi' : game.roundWinner === 0 ? 'Eli kazandın!' : `${SEAT_NAMES[game.roundWinner]} eli kazandı.`;
+
+  if (game.phase === 'match-over') {
+    if (game.matchWinner === 0) {
+      $('#result-title').textContent = '🏆 Maçı kazandın!';
+      audio.matchWin();
+      launchConfetti();
+    } else {
+      $('#result-title').textContent = `${SEAT_NAMES[game.matchWinner]} maçı kazandı.`;
+    }
+  } else if (game.roundWinner === 0) {
+    if (game.finishType === 'okey-pairs') $('#result-title').textContent = '🌟 ÇİFTE GİDİP OKEY ATTIN!';
+    else if (game.finishType === 'okey') $('#result-title').textContent = '🀄 OKEY ATTIN! (+2 El)';
+    else if (game.finishType === 'pairs') $('#result-title').textContent = '👑 7 ÇİFTLE BİTTİN! (+2 El)';
+    else $('#result-title').textContent = 'Eli kazandın!';
+    audio.roundWin();
+    if (['okey', 'okey-pairs', 'pairs'].includes(game.finishType)) launchConfetti();
+  } else if (game.roundWinner === null) {
+    $('#result-title').textContent = 'Taşlar tükendi';
+  } else {
+    const botName = SEAT_NAMES[game.roundWinner];
+    if (game.finishType === 'okey') $('#result-title').textContent = `${botName} Okey attı!`;
+    else $('#result-title').textContent = `${botName} eli kazandı.`;
+  }
+
   $('#result-copy').textContent = game.phase === 'match-over'
-    ? `${game.target} el galibiyetine ilk ulaşan maçı alır. Son durum (Sen–B1–B2–B3): ${total}.`
-    : game.roundWinner === null ? 'Destedeki taşlar bitti; bu el galibiyet sayılmadı.' : `El galibiyetleri (Sen–B1–B2–B3): ${total}.`;
+    ? `${game.target} el galibiyetine ilk ulaşan maçı alır. Son durum (${names}): ${total}.`
+    : game.roundWinner === null ? 'Destedeki taşlar bitti; bu el galibiyet sayılmadı.' : `El galibiyetleri (${names}): ${total}.`;
   $('#next-button').textContent = game.phase === 'match-over' ? 'Yeni maç ↗' : 'Sonraki el ↗';
   flow.show('result');
 }
@@ -429,18 +636,29 @@ function showResult() {
 function advanceBots() {
   if (!game || !inPlay()) { if (game) showResult(); return; }
   if (game.turn === 0) { render(); return; }
+  const delayMs = 550 + Math.floor(Math.random() * 400);
   cancelBot = botDelay(() => {
     const before = game;
     game = botTurn(game, saved.level);
+    // Bot göstergeyi açıp aynı turda taş da atar; son hamleye bakmak göstergeyi kaçırır.
+    if (game.indicatorClaimed && !before.indicatorClaimed) {
+      audio.indicator();
+      notice = `${SEAT_NAMES[game.indicatorClaimer]} göstergeyi açtı, +1 el galibiyeti. `;
+    }
+    if (game.lastAction?.type === 'discard') {
+      const tile = game.discards[game.lastAction.player]?.at(-1);
+      if (tile && isWild(tile)) audio.okeyDiscard();
+      else audio.tileDiscard();
+    }
     recordResults(before, game);
     persist();
     if (!inPlay()) showResult();
     else { render(); advanceBots(); }
-  }, 650);
+  }, delayMs);
 }
 
 function beginRound(round) {
-  cancelBot(); selectedTile = null; newTileId = null;
+  cancelBot(); selectedTile = null; newTileId = null; notice = '';
   game = round;
   saved.layout = {};
   arrange('series');
@@ -455,12 +673,26 @@ $('#continue-card').addEventListener('click', () => {
   if (!inPlay()) return showResult();
   flow.show('game'); render(); advanceBots();
 });
+$('#sound-button')?.addEventListener('click', () => {
+  saved.sound = saved.sound === false;
+  renderSound();
+  if (saved.sound) audio.tileSelect();
+  persist();
+});
+$('#claim-indicator-button')?.addEventListener('click', claimIndicator);
 $('#menu-button').addEventListener('click', () => { cancelBot(); selectedTile = null; flow.show('menu'); });
 $('#draw-wall').addEventListener('click', () => { if (!suppressClick) drawWall(); });
 $('#draw-discard').addEventListener('click', () => { if (!suppressClick) takeDiscard(); });
 $('#discard-target').addEventListener('click', () => { if (!suppressClick) discardAction(); });
 $('#discard-button').addEventListener('click', () => discardAction());
-$('#finish-button').addEventListener('click', () => discardAction());
+$('#finish-button').addEventListener('click', () => {
+  let winDiscardTile = selectedTile;
+  if (winDiscardTile === null || !canFinish(game.hands[0].filter(t => t.id !== winDiscardTile), game.indicator)) {
+    const found = game.hands[0].find(t => canFinish(game.hands[0].filter(item => item.id !== t.id), game.indicator));
+    if (found) winDiscardTile = found.id;
+  }
+  if (winDiscardTile !== null) discardAction(winDiscardTile);
+});
 $('#sort-series').addEventListener('click', () => arrange('series'));
 $('#sort-pairs').addEventListener('click', () => arrange('pairs'));
 $('#next-button').addEventListener('click', () => {

@@ -1,5 +1,5 @@
 /* Mayın Tarlası — board and cells. The page layout comes from play-page.css. */
-body[data-game='mayin-tarlasi'] { --frame: #1768a0; --title: #1768a0; --title-shadow: #0d3f63; }
+body[data-game='mayin-tarlasi'] { --frame: #155f92;  }
 
 .board-scroll { width: fit-content; max-width: 100%; margin-inline: auto; overflow: auto; overscroll-behavior: contain; border-radius: 12px; scrollbar-color: rgb(255 255 255 / .5) transparent; }
 .board-scroll:focus-visible { outline: 3px solid #fecf40; outline-offset: 3px; }
@@ -26,5 +26,5 @@ body[data-game='mayin-tarlasi'] { --frame: #1768a0; --title: #1768a0; --title-sh
   .board { --gap: 3px; --cell: clamp(22px, calc((100cqw - (var(--columns) - 1) * var(--gap)) / var(--columns)), 56px); }
 }
 
-/* Tam ekran: tahta çerçeve genişliğinden boyutlanır; game-shell.js çerçeveyi ekrana sığdırır. */
-.play-panel.is-fullscreen .board { --cell: clamp(22px, calc((100cqw - (var(--columns) - 1) * var(--gap)) / var(--columns)), 84px); }
+/* Sığdırılmış düzen: tahta çerçeve genişliğinden boyutlanır; game-fit.js çerçeveyi sığdırır. */
+.play-panel.is-fitted .board { --cell: clamp(22px, calc((100cqw - (var(--columns) - 1) * var(--gap)) / var(--columns)), 84px); }

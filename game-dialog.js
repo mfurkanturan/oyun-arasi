@@ -20,7 +20,7 @@ export function confirmDialog({ title, message = '', confirmLabel = 'Evet', canc
   card.setAttribute('aria-modal', 'true');
   card.setAttribute('aria-labelledby', `${id}-title`);
   if (message) card.setAttribute('aria-describedby', `${id}-message`);
-  const eyebrow = Object.assign(document.createElement('p'), { className: 'game-confirm-kicker', textContent: kicker || document.querySelector('.play-panel-labels strong')?.textContent || 'OYUN ARASI' });
+  const eyebrow = Object.assign(document.createElement('p'), { className: 'game-confirm-kicker', textContent: kicker || document.querySelector('.play-name')?.textContent || 'OYUN ARASI' });
   const heading = Object.assign(document.createElement('h2'), { id: `${id}-title`, textContent: title });
   const text = Object.assign(document.createElement('p'), { id: `${id}-message`, className: 'game-confirm-message', textContent: message });
   const actions = document.createElement('div');

@@ -1,7 +1,7 @@
-import { syncGameOnAccountChange } from '../../cloud-sync.js?v=202610212038';
-import { confirmDialog } from '../../game-dialog.js?v=202610212038';
-import { createStage } from '../../game-stage.js?v=202610212038';
-import { SIZE, isBoard, equalBoards, shiftBoard, canMove } from './logic.js?v=202610212038';
+import { syncGameOnAccountChange } from '../../cloud-sync.js?v=202612231945';
+import { confirmDialog } from '../../game-dialog.js?v=202612231945';
+import { createStage } from '../../game-stage.js?v=202612231945';
+import { SIZE, isBoard, equalBoards, shiftBoard, canMove } from './logic.js?v=202612231945';
 
 (() => {
   'use strict';
@@ -219,13 +219,13 @@ import { SIZE, isBoard, equalBoards, shiftBoard, canMove } from './logic.js?v=20
 
   const keyDirections = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
   window.addEventListener('keydown', event => {
+    const target = event.target;
+    if (target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return;
     const direction = keyDirections[event.key];
     if (direction) {
       event.preventDefault();
       move(direction);
     } else if ((event.key === 'z' || event.key === 'Z') && !event.repeat) {
-      const target = event.target;
-      if (target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return;
       event.preventDefault();
       undo();
     }

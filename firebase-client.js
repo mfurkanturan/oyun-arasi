@@ -25,8 +25,8 @@ import {
   setDoc,
   updateDoc
 } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
-import { firebaseConfig } from './firebase-config.js?v=202610212038';
-import { decodeState, encodeState } from './firestore-codec.js?v=202610212038';
+import { firebaseConfig } from './firebase-config.js?v=202612231945';
+import { decodeState, encodeState } from './firestore-codec.js?v=202612231945';
 
 const existingApp = getApps().find(candidate => candidate.name === '[DEFAULT]');
 export const app = existingApp || initializeApp(firebaseConfig);
@@ -90,7 +90,12 @@ export const EMPTY_GAME_STATS = Object.freeze({
   'dort-tas': { wins: 0, draws: 0, botWins: 0, hardWins: 0, localWins: 0 },
   'kelime-merdiveni': { dailyWins: 0, totalStars: 0, bestStars: 0, seriesCompleted: 0 },
   'balon-patlat': { bestScore: 0, bestCorrect: 0, bestCombo: 0, bestAccuracy: 0, bestLevel: 0 },
-  'platform-macera': { furthestLevel: 1, completedLevels: 0, totalStars: 0, bestScore: 0 }
+  'platform-macera': { furthestLevel: 1, completedLevels: 0, totalStars: 0, bestScore: 0 },
+  parkur: { bestScore: 0, bestDistance: 0 },
+  uzay: { bestScore: 0, bestWave: 1 },
+  'denge-topu': { bestScore: 0, bestDistance: 0 },
+  'mini-golf': { bestStrokes: null },
+  'blok-kirici': { bestScore: 0 }
 });
 
 // Profil belgesine oturum başına bir kez dokunulur (1 okuma + 1 yazma). Eksik oyunların
@@ -126,22 +131,36 @@ async function touchProfile(user) {
   }, { merge: true });
 }
 
+// Firestore yazmaları internet yokken hiç sonuçlanmaz; kullanıcıyı bekleten her yerde süre sınırı konur.
+const NETWORK_WAIT_MS = 4000;
+const withinLimit = promise => Promise.race([promise, new Promise(resolve => { window.setTimeout(resolve, NETWORK_WAIT_MS); })]);
+// Hesap açıldıktan sonra profilin yazılamaması girişi başarısız saymaz; profil sonraki kayıtta tamamlanır.
+const saveProfileQuietly = user => withinLimit(saveProfile(user).catch(() => {}));
+
 export async function signUp(email, password, displayName) {
   const result = await createUserWithEmailAndPassword(auth, email, password);
-  if (displayName) await updateProfile(result.user, { displayName });
-  await saveProfile(result.user);
+  if (displayName) {
+    await updateProfile(result.user, { displayName }).catch(() => {});
+    // Giriş dinleyicisi profili ad belli olmadan yazmış olabilir; o yazma bitince ad ile yeniden yazılır.
+    const early = profileTouches.get(result.user.uid);
+    if (early) {
+      await withinLimit(early.catch(() => {}));
+      profileTouches.delete(result.user.uid);
+    }
+  }
+  await saveProfileQuietly(result.user);
   sendEmailVerification(result.user).catch(() => {});
   return result.user;
 }
 
 export async function signIn(email, password) {
   const result = await signInWithEmailAndPassword(auth, email, password);
-  await saveProfile(result.user);
+  await saveProfileQuietly(result.user);
   return result;
 }
 
 export async function signOutUser() {
-  await flushAllSyncs();
+  await withinLimit(flushAllSyncs());
   const uid = auth.currentUser?.uid;
   await signOut(auth);
   // Aynı sayfada tekrar giriş yapılırsa profil taze okunsun.
@@ -390,7 +409,7 @@ export function syncGameOnAccountChange(gameId, options) {
   }
 
   const unsubscribe = listenToAuth(async nextUser => {
-    if (user && pendingState) await flush();
+    if (user && pendingState) await withinLimit(flush());
     user = nextUser;
     generation += 1;
     const current = generation;

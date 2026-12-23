@@ -1,4 +1,4 @@
-import { loadFirebaseClient } from './cloud-sync.js?v=202610212038';
+import { loadFirebaseClient } from './cloud-sync.js?v=202612231945';
 
 const slot = document.querySelector('[data-account-root]');
 if (slot) {
@@ -51,6 +51,14 @@ if (slot) {
     if (!dialog.open) dialog.showModal();
   }
 
+  // Hata formu yeniden çizmeden gösterilir; yazılan e-posta ve ad silinmez.
+  function showError(error) {
+    const line = content.querySelector('.account-error');
+    if (!line) return;
+    line.classList.remove('account-ok');
+    line.textContent = authErrorMessage(error);
+  }
+
   function renderAccount(user, status) {
     const verify = user.emailVerified ? '' : `<p class="account-verify">E-posta adresin henüz doğrulanmadı. <button class="account-switch" id="account-resend" type="button">Bağlantıyı tekrar gönder</button></p>`;
     content.innerHTML = `${eyebrow}<h2 id="account-title">Merhaba${user.displayName ? `, ${escapeHtml(user.displayName)}` : ''}</h2><p class="account-copy">Oyun ilerlemen hesabında saklanıyor.</p><p class="account-email">${escapeHtml(user.email || '')}</p>${verify}<button class="account-submit" id="account-signout" type="button">Çıkış yap</button>${status}<button class="account-switch account-danger" id="account-delete" type="button">Hesabımı sil</button>`;
@@ -79,7 +87,7 @@ if (slot) {
         content.innerHTML = `${eyebrow}<h2 id="account-title">Hesabın silindi</h2><p class="account-copy">Bulutta saklanan tüm verilerin silindi. Oyunları hesapsız oynamaya devam edebilirsin.</p>`;
       } catch (error) {
         submit.disabled = false;
-        renderDialog(user, authErrorMessage(error));
+        showError(error);
       }
     });
   }
@@ -97,7 +105,7 @@ if (slot) {
         renderDialog(null, 'Bu adrese kayıtlı bir hesap varsa şifre sıfırlama bağlantısı gönderdik.', 'ok');
       } catch (error) {
         submit.disabled = false;
-        renderDialog(null, authErrorMessage(error));
+        showError(error);
       }
     });
   }
@@ -121,7 +129,7 @@ if (slot) {
         else dialog.close();
       } catch (authError) {
         submit.disabled = false;
-        renderDialog(null, authErrorMessage(authError));
+        showError(authError);
       }
     });
   }

@@ -1,0 +1,117 @@
+/* 3D Blok Kırıcı — 3D breakout tunnel, neon paddle and controls */
+body[data-game='blok-kirici'] {
+  --frame: #6e44a8;
+}
+
+body[data-game='blok-kirici'] .board-frame {
+  position: relative;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  aspect-ratio: 9 / 14;
+  background: #090918;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55), 0 0 20px rgba(136, 84, 208, 0.25);
+}
+
+body[data-game='blok-kirici'] .tunnel-wrap {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+body[data-game='blok-kirici'] .tunnel-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Canlar ve Seviye HUD */
+body[data-game='blok-kirici'] .hud-bar {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  right: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  pointer-events: none;
+  z-index: 10;
+}
+
+body[data-game='blok-kirici'] .lives-indicator {
+  display: flex;
+  gap: 6px;
+}
+
+body[data-game='blok-kirici'] .life-heart {
+  font-size: 16px;
+  filter: drop-shadow(0 0 6px rgba(235, 59, 90, 0.7));
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+body[data-game='blok-kirici'] .life-heart.lost {
+  opacity: 0.2;
+  filter: none;
+  transform: scale(0.8);
+}
+
+body[data-game='blok-kirici'] .level-badge {
+  background: rgba(136, 84, 208, 0.3);
+  border: 1px solid rgba(136, 84, 208, 0.6);
+  border-radius: 20px;
+  padding: 4px 12px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  backdrop-filter: blur(6px);
+}
+
+/* Dokunmatik Fırlat Butonu */
+body[data-game='blok-kirici'] .touch-actions {
+  position: absolute;
+  bottom: 16px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 10;
+}
+
+body[data-game='blok-kirici'] .launch-btn {
+  pointer-events: auto;
+  padding: 10px 24px;
+  border-radius: 24px;
+  border: 2px solid #8854d0;
+  background: rgba(136, 84, 208, 0.6);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  user-select: none;
+  touch-action: manipulation;
+  transition: transform 0.1s ease, background 0.1s ease;
+}
+
+body[data-game='blok-kirici'] .launch-btn:active {
+  transform: scale(0.94);
+  background: rgba(136, 84, 208, 0.9);
+}
+
+/* Ses ve buton ikonları */
+.play-button .sound-icon {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.play-button .sound-icon.hidden {
+  display: none;
+}
+
+/* Tam ekran sığdırma kuralı (fullscreen.test.mjs ve game-shell.js için zorunlu) */
+/* Sığdırılmış düzende sahnenin genişliğini game-fit.js verir; oran korunur. */
+.play-panel.is-fitted .board-frame { width: var(--fs-fit-w, 100%); max-width: none; }

@@ -1,6 +1,7 @@
-import { WIDTH, HEIGHT, ROUND_SECONDS, MAX_LIVES, CORRECT_BONUS_SECONDS, WRONG_PENALTY_SECONDS, createGame, startGame, pauseGame, aimAt, fireDart, advance, labelOf, levelOf } from './logic.js?v=202610212038';
-import { syncGameOnAccountChange } from '../../cloud-sync.js?v=202610212038';
-import { createStage } from '../../game-stage.js?v=202610212038';
+import { WIDTH, HEIGHT, ROUND_SECONDS, MAX_LIVES, CORRECT_BONUS_SECONDS, WRONG_PENALTY_SECONDS, createGame, startGame, pauseGame, aimAt, fireDart, advance, labelOf, levelOf } from './logic.js?v=202612231945';
+import { syncGameOnAccountChange } from '../../cloud-sync.js?v=202612231945';
+import { createStage } from '../../game-stage.js?v=202612231945';
+import { smoothing } from '../../game-runtime.js?v=202612231945';
 
 const KEY = 'oyunarasi-balon-patlat-v1';
 const SOUND_KEY = 'oyunarasi-balon-patlat-ses';
@@ -451,7 +452,7 @@ function drawHud(now, dt) {
     ctx.restore();
   }
   // Puan: artışlar sayaç gibi akar
-  shownScore += (game.score - shownScore) * Math.min(1, dt * 10);
+  shownScore += (game.score - shownScore) * smoothing(1 / 6, dt);
   if (Math.abs(game.score - shownScore) < 1) shownScore = game.score;
   ctx.save();
   ctx.fillStyle = 'rgb(35 48 90 / .78)';

@@ -10,8 +10,8 @@ import {
 
 setLogLevel('silent'); // Beklenen izin reddi hatalarını günlüğe basmasın.
 
-const PLATFORM_GAMES = ['2048', 'xox', 'hafiza', 'mayin-tarlasi', 'sudoku', 'sekil', 'kelime-avi', 'kelime-merdiveni', 'balon-patlat', 'tetris', 'soliter', 'mahjong', 'araba', 'platform-macera', 'tavla', 'okey', 'pisti', 'dort-tas'];
-const STAT_KEYS = ['2048', 'harfane', 'xox', 'hafiza', 'mayin-tarlasi', 'sudoku', 'sekil', 'kelime-avi', 'kelime-merdiveni', 'balon-patlat', 'tetris', 'soliter', 'mahjong', 'araba', 'platform-macera', 'tavla', 'okey', 'pisti', 'dort-tas'];
+const PLATFORM_GAMES = ['2048', 'xox', 'hafiza', 'mayin-tarlasi', 'sudoku', 'sekil', 'kelime-avi', 'kelime-merdiveni', 'balon-patlat', 'tetris', 'soliter', 'mahjong', 'araba', 'platform-macera', 'tavla', 'okey', 'pisti', 'dort-tas', 'parkur', 'uzay', 'denge-topu', 'mini-golf', 'blok-kirici'];
+const STAT_KEYS = ['2048', 'harfane', 'xox', 'hafiza', 'mayin-tarlasi', 'sudoku', 'sekil', 'kelime-avi', 'kelime-merdiveni', 'balon-patlat', 'tetris', 'soliter', 'mahjong', 'araba', 'platform-macera', 'tavla', 'okey', 'pisti', 'dort-tas', 'parkur', 'uzay', 'denge-topu', 'mini-golf', 'blok-kirici'];
 
 let env;
 
@@ -94,10 +94,14 @@ describe('favoriler ve son oynananlar', () => {
     await assertSucceeds(setDoc(doc(as('bob'), 'users/bob'), profile({ library })));
   });
 
-  test('12 öğeden fazlasını ve yanlış tipleri reddeder', async () => {
+  test('bütün oyunlar favoriye eklenebilir', async () => {
+    await assertSucceeds(setDoc(doc(as('alice'), 'users/alice'), profile({ library: { ...library, favorites: Array.from({ length: 60 }, (_, index) => `oyun-${index}`) } })));
+  });
+
+  test('sınırı aşan listeleri ve yanlış tipleri reddeder', async () => {
     await seed('users/alice', profile());
     const ref = doc(as('alice'), 'users/alice');
-    const many = Array.from({ length: 13 }, (_, index) => `oyun-${index}`);
+    const many = Array.from({ length: 61 }, (_, index) => `oyun-${index}`);
     await assertFails(updateDoc(ref, { library: { ...library, favorites: many } }));
     await assertFails(updateDoc(ref, { library: { ...library, recent: many.map(id => ({ id, at: 1 })) } }));
     await assertFails(updateDoc(ref, { library: { ...library, favoritesUpdatedAt: 'dün' } }));

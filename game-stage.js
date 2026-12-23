@@ -24,7 +24,16 @@ const el = (tag, className, text) => {
 };
 
 // Kart katmanı. frame: oyun çerçevesi (varsayılan: sayfadaki oyun panelinin .board-frame'i).
-export function createStage({ frame = document.querySelector('.play-panel .board-frame') } = {}) {
+export function createStage({
+  frame,
+  root,
+  title = 'Oyun',
+  kicker = 'OYUN ARASI',
+  rules = [],
+  onStart,
+  onRestart
+} = {}) {
+  frame ||= root || document.querySelector('.play-panel .board-frame');
   if (!frame) throw new Error('createStage: oyun çerçevesi bulunamadı');
   if (stages.has(frame)) return stages.get(frame);
   if (!frame.dataset.stageMode) frame.dataset.stageMode = 'layer';
@@ -121,6 +130,42 @@ export function createStage({ frame = document.querySelector('.play-panel .board
       api.hide();
       if (last) { spec = last; reopen.hidden = false; }
     },
+    showStart() {
+      let extra;
+      if (rules.length) {
+        extra = el('ul', 'stage-rules');
+        for (const rule of rules) {
+          extra.append(el('li', '', `${rule.key}: ${rule.desc}`));
+        }
+      }
+      api.show({
+        kind: 'start', kicker, title: `${title} hazır`,
+        copy: 'Başlamak için hazır olduğunda düğmeye bas.', extra,
+        actions: [{ label: 'Başla', primary: true, onClick: () => api.start() }]
+      });
+    },
+    start() { onStart?.(); api.hide(); },
+    showPause(options = {}) {
+      api.show({
+        kind: 'pause', kicker, title: 'Oyun duraklatıldı',
+        copy: 'Devam ettiğinde kaldığın yerden oynarsın.', focus: options.focus,
+        actions: [
+          { label: 'Devam et', primary: true, onClick: () => { document.querySelector('#pause-button')?.click(); api.hide(); } },
+          { label: 'Yeniden başlat', onClick: () => { onRestart?.(); api.hide(); } }
+        ]
+      });
+    },
+    showGameOver({ score, bestScore, details = [], title: resultTitle = 'Oyun bitti', copy = 'Tur tamamlandı.' } = {}) {
+      const stats = details.map(item => [item.label, item.value]);
+      if (score !== undefined && !stats.some(([label]) => label === 'Skor')) stats.unshift(['Skor', score]);
+      if (bestScore !== undefined && bestScore !== score) stats.push(['En iyi', bestScore]);
+      api.show({
+        kind: 'result', kicker, title: resultTitle, copy,
+        stats, dismissible: true,
+        actions: [{ label: 'Tekrar oyna', primary: true, onClick: () => { onRestart?.(); api.hide(); } }]
+      });
+    },
+    close() { api.hide(); },
     showDemo() { api.show(DEMO); }
   };
   reopen.addEventListener('click', () => { if (spec) api.show(spec); });

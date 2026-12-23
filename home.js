@@ -1,72 +1,131 @@
-const library = document.querySelector('#library-grid');
-const libraryCount = document.querySelector('#library-count');
-const libraryEmpty = document.querySelector('#library-empty');
+// Ana sayfa: "Bugün", "Devam et" ve "Arkadaşınla oyna" kartları, kategori şeridi ve oyun ızgarası.
+import { DAILY_IDS, dailyLabel, dailyStatus } from './daily.js?v=202612231945';
+import { setupSearch } from './home-search.js?v=202612231945';
 
-function renderTile(game) {
-  const tile = document.createElement('a');
-  tile.className = ['tile', game.size, game.soon && 'soon', !game.image && game.cover && `cover cover-${game.cover.name}`].filter(Boolean).join(' ');
-  tile.href = game.href;
-  tile.dataset.category = game.category;
-  tile.dataset.search = `${game.title} ${game.search || ''}`;
-  tile.dataset.title = game.title;
-  tile.dataset.id = game.id;
-  tile.setAttribute('aria-label', game.soon ? `${game.title} (yakında)` : game.title);
+const search = window.OyunArasiSearch;
+const library = window.OyunArasiLibrary;
+const games = window.OYUN_ARASI_GAMES;
+const byId = new Map(games.map(game => [game.id, game]));
+const $ = selector => document.querySelector(selector);
+const make = (tag, className, text = '') => Object.assign(document.createElement(tag), { className, textContent: text });
+const image = (src, className) => Object.assign(document.createElement('img'), { src, className, alt: '' });
 
-  if (game.image) {
-    const img = document.createElement('img');
-    img.src = game.image;
-    img.alt = '';
-    img.loading = 'lazy';
-    tile.append(img);
-  } else if (game.cover) {
-    const label = document.createElement('b');
-    label.innerHTML = game.cover.label;
-    const cells = document.createElement('i');
-    cells.setAttribute('aria-hidden', 'true');
-    if (game.cover.cols) cells.style.setProperty('--cols', game.cover.cols);
-    cells.append(...game.cover.cells.map((text, index) => {
-      const span = Object.assign(document.createElement('span'), { textContent: text });
-      if (game.cover.tones?.[index]) span.dataset.tone = game.cover.tones[index];
-      return span;
-    }));
-    tile.append(label, cells);
-  }
+const grid = $('#library-grid');
+const searchInput = $('#game-search');
+const toast = $('#toast');
 
-  const favoriteMark = document.createElement('span');
-  favoriteMark.className = 'tile-fav';
-  favoriteMark.setAttribute('aria-hidden', 'true');
-  favoriteMark.textContent = '♥';
-  tile.append(favoriteMark);
+// ---- Üst kartlar -------------------------------------------------------------------------------
 
-  const name = document.createElement('span');
-  name.className = 'tile-name';
-  name.textContent = game.title;
-  tile.append(name);
-  return tile;
+function gameRow(game, note) {
+  const row = make('a', 'pick');
+  row.href = game.href;
+  const text = make('span', 'pick-text');
+  text.append(make('strong', '', game.title), make('small', '', note));
+  row.append(image(game.image, 'pick-art'), text);
+  return row;
 }
 
-library.append(...(window.OYUN_ARASI_GAMES || []).map(renderTile));
+function renderDaily() {
+  $('#daily-date').textContent = new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' });
+  $('#daily-list').replaceChildren(...DAILY_IDS.map(id => {
+    const status = dailyStatus(id);
+    const row = gameRow(byId.get(id), dailyLabel(status));
+    row.classList.toggle('is-done', status.done);
+    if (status.streak > 0) row.append(make('span', 'pick-streak', `${status.streak} gün`));
+    return row;
+  }));
+}
 
-const shelfCards = [...document.querySelectorAll('.thumb')];
-shelfCards.forEach(card => { card.dataset.id = card.getAttribute('href').match(/games\/([^/]+)\//)?.[1] || ''; });
-const tiles = [...library.querySelectorAll('.tile')];
-const games = window.OyunArasiLibrary;
-const libraryTitle = document.querySelector('#library-title');
-const libraryTitleText = libraryTitle.firstChild;
-const shortcutLinks = [...document.querySelectorAll('[data-filter-link]')];
-const SPECIAL = {
-  fav: { title: 'Favorilerim', empty: 'Henüz favorin yok. Oyun sayfasındaki ♥ Favorilere ekle düğmesiyle ekleyebilirsin.' },
-  recent: { title: 'Son Oynananlar', empty: 'Henüz bir oyun oynamadın. Bir oyun aç, burada görünsün.' }
-};
-const categoryButtons = [...document.querySelectorAll('.side-cat[data-filter]')];
-const searchInput = document.querySelector('#game-search');
-const emptyMessage = document.querySelector('#empty-search');
-const track = document.querySelector('#game-shelf');
-const toast = document.querySelector('#toast');
+// Hiç oyun oynanmadıysa bu kart "5 dakikalık mola" çizimiyle Harfle'yi önerir (index.html'deki hâli).
+const firstVisitCard = $('#continue-card').cloneNode(true);
+function renderContinue() {
+  const last = library.recent().map(entry => byId.get(entry.id)).find(Boolean);
+  if (!last) { $('#continue-card').replaceWith(firstVisitCard); return; }
+  const card = make('a', 'home-card card-continue');
+  card.id = 'continue-card';
+  card.href = last.href;
+  const text = make('span', 'continue-text');
+  text.append(make('span', 'card-kicker', 'Devam et'), make('strong', 'continue-title', last.title), make('span', 'continue-tagline', last.tagline), make('span', 'card-button', 'Oyna'));
+  card.append(image(last.image, 'continue-art'), text);
+  $('#continue-card').replaceWith(card);
+}
 
-let selectedCategory = 'all';
+$('#friends-list').append(...games.filter(game => game.friends).map(game => gameRow(game, game.friends)));
+
+// ---- Oyun ızgarası -----------------------------------------------------------------------------
+
+function renderTile(game) {
+  const tile = make('a', ['tile', game.size].filter(Boolean).join(' '));
+  tile.href = game.href;
+  tile.dataset.id = game.id;
+  tile.dataset.category = game.category;
+  tile.dataset.friends = String(Boolean(game.friends));
+  tile.dataset.search = search.textOf(game);
+  const art = image(game.image, 'tile-art');
+  art.loading = 'lazy';
+  const favorite = make('span', 'tile-fav', '♥');
+  favorite.setAttribute('aria-hidden', 'true');
+  tile.append(art, make('span', game.plain ? 'tile-name' : 'sr-only', game.title), favorite);
+  return tile;
+}
+const tiles = games.map(renderTile);
+grid.append(...tiles);
+
+const FILTERS = [
+  { id: 'all', title: 'Tüm oyunlar' },
+  ...window.OYUN_ARASI_CATEGORIES,
+  { id: 'friends', title: 'Arkadaşınla' },
+  { id: 'fav', title: 'Favorilerim' }
+];
+// Eski bağlantılar (yer imleri, arama motorları) yeni kategorilere gider.
+const OLD_FILTERS = { logic: 'puzzle', number: 'puzzle', classic: 'table' };
+let filter = 'all';
+
+const chips = FILTERS.map(({ id, title }) => {
+  const chip = make('button', 'chip', title);
+  chip.type = 'button';
+  chip.dataset.filter = id;
+  chip.addEventListener('click', () => selectFilter(id));
+  return chip;
+});
+$('#filters').append(...chips);
+
+function updateGrid() {
+  const query = searchInput.value.trim().toLocaleLowerCase('tr-TR');
+  const favorites = new Set(library.favorites());
+  let count = 0;
+  for (const card of tiles) {
+    const { id, category, friends } = card.dataset;
+    const inFilter = filter === 'all' || (filter === 'fav' ? favorites.has(id) : filter === 'friends' ? friends === 'true' : category === filter);
+    card.hidden = !inFilter || Boolean(query && !search.matches(card.dataset.search, query));
+    card.classList.toggle('is-fav', favorites.has(id));
+    if (!card.hidden) count += 1;
+  }
+  chips.forEach(chip => chip.setAttribute('aria-pressed', String(chip.dataset.filter === filter)));
+  grid.classList.toggle('is-filtered', filter !== 'all' || Boolean(query));
+  grid.hidden = count === 0;
+  const empty = $('#library-empty');
+  empty.hidden = count > 0;
+  empty.textContent = filter === 'fav' && !query
+    ? 'Henüz favorin yok. Oyunun altındaki kalbe basınca burada görünür.'
+    : 'Bu aramayla eşleşen oyun yok.';
+  $('#library-count').textContent = `${count} oyun`;
+}
+
+function selectFilter(id) {
+  filter = id;
+  updateGrid();
+}
+
+// Az hareket tercihinde sayfa kayarak değil, doğrudan gider.
+const glide = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth');
+const showGrid = behavior => $('#tum-oyunlar').scrollIntoView({ behavior, block: 'start' });
+
+setupSearch(searchInput, games, { onQuery: updateGrid, onSubmit: () => { updateGrid(); showGrid(glide()); } });
+
+// ---- Davet -------------------------------------------------------------------------------------
+
 let toastTimer;
-
 function showToast(message) {
   toast.textContent = message;
   toast.classList.add('show');
@@ -74,147 +133,41 @@ function showToast(message) {
   toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
 }
 
-function libraryState() {
-  const favorites = new Set(games?.favorites() || []);
-  const recent = new Map((games?.recent() || []).map(entry => [entry.id, entry.at]));
-  return { favorites, recent };
-}
-
-function filterCards(list, query, state, useSpecial = true) {
-  let visibleCount = 0;
-  const category = !useSpecial && SPECIAL[selectedCategory] ? 'all' : selectedCategory;
-  for (const card of list) {
-    const categories = card.dataset.category.split(' ');
-    const matchesCategory = category === 'all'
-      || (category === 'fav' ? state.favorites.has(card.dataset.id)
-        : category === 'recent' ? state.recent.has(card.dataset.id)
-          : categories.includes(category));
-    const matchesSearch = !query || card.dataset.search.toLocaleLowerCase('tr-TR').includes(query);
-    card.hidden = !matchesCategory || !matchesSearch;
-    if (!card.hidden) visibleCount += 1;
-  }
-  return visibleCount;
-}
-
-// Karusel: önce son oynananlar (en yeni önce), sonra favoriler, sonra henüz oynanmamış oyunlar.
-function personalizeShelf(state) {
-  const rank = card => {
-    const playedAt = state.recent.get(card.dataset.id);
-    if (playedAt) return [0, -playedAt];
-    if (state.favorites.has(card.dataset.id)) return [1, 0];
-    return [2, 0];
-  };
-  const ordered = shelfCards
-    .map((card, index) => ({ card, index, key: rank(card) }))
-    .sort((a, b) => a.key[0] - b.key[0] || a.key[1] - b.key[1] || a.index - b.index);
-  track.append(...ordered.map(({ card }) => card));
-  for (const card of shelfCards) {
-    let badge = card.querySelector('.thumb-badge');
-    const played = state.recent.has(card.dataset.id);
-    if (played && !badge) {
-      badge = Object.assign(document.createElement('span'), { className: 'thumb-badge', textContent: 'Devam et' });
-      card.append(badge);
-    } else if (!played && badge) badge.remove();
-  }
-}
-
-function updateCatalog() {
-  const query = searchInput.value.trim().toLocaleLowerCase('tr-TR');
-  const state = libraryState();
-  personalizeShelf(state);
-
-  const shelfCount = filterCards(shelfCards, query, state, false);
-  emptyMessage.hidden = shelfCount > 0;
-  track.hidden = shelfCount === 0;
-  track.scrollLeft = 0;
-
-  tiles.forEach(tile => tile.classList.toggle('is-fav', state.favorites.has(tile.dataset.id)));
-  const ordered = selectedCategory === 'recent'
-    ? [...tiles].sort((a, b) => (state.recent.get(b.dataset.id) || 0) - (state.recent.get(a.dataset.id) || 0))
-    : tiles;
-  library.append(...ordered);
-  const special = SPECIAL[selectedCategory];
-  libraryTitleText.textContent = special ? special.title : 'Tüm Oyunlar';
-  libraryEmpty.textContent = special && !query ? special.empty : 'Bu aramayla eşleşen oyun bulamadık.';
-  shortcutLinks.forEach(link => link.toggleAttribute('aria-current', link.dataset.filterLink === selectedCategory));
-
-  const tileCount = filterCards(tiles, query, state);
-  libraryEmpty.hidden = tileCount > 0;
-  library.hidden = tileCount === 0;
-  libraryCount.textContent = `${tileCount} oyun`;
-}
-
-function selectCategory(filter) {
-  selectedCategory = filter;
-  categoryButtons.forEach(button => {
-    const active = button.dataset.filter === filter;
-    button.classList.toggle('active', active);
-    button.setAttribute('aria-pressed', String(active));
-  });
-  updateCatalog();
-}
-
-categoryButtons.forEach(button => {
-  button.setAttribute('aria-pressed', String(button.classList.contains('active')));
-  button.addEventListener('click', () => {
-    selectCategory(button.dataset.filter);
-    document.querySelector('#oyunlar').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  });
-});
-
-document.querySelector('[data-show-all]').addEventListener('click', event => {
-  event.preventDefault();
-  searchInput.value = '';
-  selectCategory('all');
-  document.querySelector('#tum-oyunlar').scrollIntoView({ behavior: 'smooth', block: 'start' });
-});
-
-searchInput.addEventListener('input', updateCatalog);
-// Başlıktaki arama bir form (oyun sayfalarında buraya ?q= ile gelir); açılış sayfasında Enter sayfayı yenilemesin, sonuçlara gitsin.
-searchInput.form?.addEventListener('submit', event => {
-  event.preventDefault();
-  updateCatalog();
-  document.querySelector('#tum-oyunlar').scrollIntoView({ behavior: 'smooth', block: 'start' });
-});
-
-shortcutLinks.forEach(link => link.addEventListener('click', event => {
-  event.preventDefault();
-  const filter = link.dataset.filterLink;
-  selectCategory(selectedCategory === filter ? 'all' : filter);
-  document.querySelector('#tum-oyunlar').scrollIntoView({ behavior: 'smooth', block: 'start' });
-}));
-
-// Hesaptan gelen favoriler ya da başka sekmede oynanan oyunlar ekrana yansısın.
-window.addEventListener('oyunarasi-library-changed', updateCatalog);
-window.addEventListener('storage', event => { if (event.key === 'oyunarasi-library-v1') updateCatalog(); });
-
-document.querySelectorAll('[data-scroll]').forEach(button => {
-  button.addEventListener('click', () => {
-    track.scrollBy({ left: Number(button.dataset.scroll) * track.clientWidth * 0.6 });
-  });
-});
-
-// Oyun sayfalarındaki arama kutusu ve konum bağlantıları buraya ?q=, ?ara ve ?kategori= ile gelir.
-const params = new URLSearchParams(location.search);
-const requestedCategory = params.get('kategori');
-if (params.get('q')) searchInput.value = params.get('q');
-if (requestedCategory && categoryButtons.some(button => button.dataset.filter === requestedCategory)) selectCategory(requestedCategory);
-else updateCatalog();
-if (params.get('q') || requestedCategory) {
-  requestAnimationFrame(() => document.querySelector('#tum-oyunlar').scrollIntoView({ block: 'start' }));
-}
-if (params.has('ara')) window.addEventListener('load', () => searchInput.focus());
-
-document.querySelector('[data-invite]').addEventListener('click', async event => {
-  event.preventDefault();
-  const data = { title: 'Oyun Arası', text: 'Gel birlikte oynayalım!', url: location.href.split('#')[0] };
+$('#invite').addEventListener('click', async () => {
+  const data = { title: 'Oyun Arası', text: 'Gel birlikte oynayalım!', url: new URL('./', location.href).href };
   try {
     if (navigator.share) await navigator.share(data);
     else {
       await navigator.clipboard.writeText(data.url);
-      showToast('Bağlantı kopyalandı, arkadaşına gönder!');
+      showToast('Bağlantı kopyalandı, arkadaşına gönder.');
     }
-  } catch {
-    // Paylaşım penceresi kapatıldı.
+  } catch (error) {
+    // Paylaşım penceresini kapatmak hata değildir.
+    if (error?.name !== 'AbortError') showToast('Bağlantı kopyalanamadı. Adresi tarayıcının adres çubuğundan alabilirsin.');
   }
 });
+
+// ---- Açılış ------------------------------------------------------------------------------------
+
+function refresh() {
+  renderDaily();
+  renderContinue();
+  updateGrid();
+}
+refresh();
+// Hesaptan gelen favoriler, başka sekmede oynanan oyunlar ve geri tuşuyla dönüş ekrana yansısın.
+window.addEventListener('oyunarasi-library-changed', refresh);
+window.addEventListener('storage', refresh);
+window.addEventListener('pageshow', event => { if (event.persisted) refresh(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+
+// Oyun sayfalarındaki arama kutusu ve bağlantılar buraya ?q=, ?ara ve ?kategori= ile gelir.
+const params = new URLSearchParams(location.search);
+const requested = params.get('kategori');
+const wanted = Object.hasOwn(OLD_FILTERS, requested ?? '') ? OLD_FILTERS[requested] : requested;
+if (params.get('q')) searchInput.value = params.get('q');
+const known = FILTERS.some(({ id }) => id === wanted);
+if (known) filter = wanted;
+updateGrid();
+if (params.get('q') || known) requestAnimationFrame(() => showGrid('instant'));
+if (params.has('ara')) searchInput.focus();

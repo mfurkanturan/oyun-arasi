@@ -1,5 +1,5 @@
-import { adsConfig } from './ads-config.js?v=202610212038';
-import { resolveMode, permitsAds, safeDistance, onceAsync } from './ads-policy.js?v=202610212038';
+import { adsConfig } from './ads-config.js?v=202612231945';
+import { resolveMode, permitsAds, safeDistance, onceAsync } from './ads-policy.js?v=202612231945';
 
 export function initAds() {
   if (document.documentElement.dataset.adsInitialized) return;
@@ -54,7 +54,7 @@ export function initAds() {
     area.setAttribute('aria-label', side ? (side === 'left' ? 'Sol reklam' : 'Sağ reklam') : 'Reklam');
     area.innerHTML = '<span class="ad-label">Reklam</span><div class="ad-content"></div>';
     if (side) { document.body.append(area); document.body.classList.add('has-ad-rails'); }
-    else if (key === 'home') anchor.before(area); else anchor.after(area);
+    else anchor.after(area);
     placements.push({ area, slot, side });
   }
   const syncFullscreen = () => {

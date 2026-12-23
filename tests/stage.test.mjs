@@ -35,6 +35,6 @@ test('ortak sahne kuralları tek yerde', () => {
   assert.ok(css.includes("[data-stage-mode='flow']") && css.includes("[data-flow='overlay']"), 'play-page.css sahne kuralları eksik');
   assert.ok(/position: absolute !important; inset: 0/.test(css), 'katmanlar mutlak konumlu olmalı (çerçeveyi uzatmamalı)');
   const stage = read('game-stage.js');
-  for (const name of ['createStage', 'createFlow', 'showDemo']) assert.ok(stage.includes(name), `game-stage.js: ${name} eksik`);
+  for (const name of ['createStage', 'createFlow', 'showStart', 'showPause', 'showGameOver', 'start()', 'showDemo']) assert.ok(stage.includes(name), `game-stage.js: ${name} eksik`);
   if (!PENDING.size) assert.ok(!/\.game-overlay\b/.test(css), 'play-page.css: eski .game-overlay kuralı kaldırılmalı');
 });

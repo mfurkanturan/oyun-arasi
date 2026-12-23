@@ -3,14 +3,28 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "start": "node scripts/server.mjs",
     "test": "firebase emulators:exec --only firestore --project demo-oyun-arasi \"node --test tests/*.test.mjs games/*/logic.test.mjs\"",
-    "test:static": "node --test tests/ads.test.mjs tests/asset-versions.test.mjs tests/firestore-codec.test.mjs tests/library.test.mjs tests/fullscreen.test.mjs tests/site-header.test.mjs tests/dialogs.test.mjs tests/stage.test.mjs games/cards.test.mjs games/*/logic.test.mjs",
+    "test:static": "node --test tests/project-rules.test.mjs tests/game-runtime.test.mjs tests/ads.test.mjs tests/asset-versions.test.mjs tests/firestore-codec.test.mjs tests/library.test.mjs tests/account-sync.test.mjs tests/records.test.mjs tests/fullscreen.test.mjs tests/site-header.test.mjs tests/page-layout.test.mjs tests/dialogs.test.mjs tests/stage.test.mjs tests/stage-behavior.test.mjs tests/search.test.mjs games/cards.test.mjs games/*/logic.test.mjs",
     "test:logic": "node --test games/cards.test.mjs games/*/logic.test.mjs",
-    "bump": "node scripts/bump-assets.mjs"
+    "bump": "node scripts/bump-assets.mjs",
+    "pages": "node scripts/sync-pages.mjs",
+    "audit": "node scripts/audit-all.mjs",
+    "audit:html": "node scripts/audit-html.mjs",
+    "audit:css": "stylelint \"*.css\" \"games/*/*.css\" \"rekorlarim/*.css\"",
+    "audit:a11y": "node scripts/audit-a11y.mjs",
+    "check": "npm run test:static && npm run audit"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^5.0.2",
     "firebase": "^12.19.0",
-    "firebase-tools": "^15.31.0"
+    "firebase-tools": "^15.31.0",
+    "htmlhint": "^1.9.2",
+    "sharp": "^0.35.5",
+    "stylelint": "^17.16.0",
+    "stylelint-config-standard": "^40.0.0"
+  },
+  "dependencies": {
+    "three": "^0.186.1"
   }
 }

@@ -1,6 +1,5 @@
-// Rekorlarım: her oyunun en iyi sonuçları. Bu cihazdaki kayıtlar okunur; giriş yapılmışsa
-// profildeki (tüm cihazlardan birleşik) istatistiklerle birleştirilir, en iyi değer gösterilir.
-import { loadFirebaseClient } from '../cloud-sync.js?v=202610212038';
+// Her oyunun en iyi sonuçları. Bu cihazdaki kayıtlar okunur; giriş yapılmışsa profildeki (tüm cihazlardan
+// birleşik) istatistiklerle birleştirilir ve en iyi değer alınır. Sayfayı profile.js çizer.
 
 const read = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
 const byLevel = records => ({
@@ -51,7 +50,12 @@ const LOCAL = {
     return { furthestLevel: campaign.furthestLevel || 0, completedLevels: campaign.completed?.length || 0,
       totalStars: Object.values(campaign.stars || {}).reduce((sum, stars) => sum + (Number(stars) || 0), 0),
       bestScore: Math.max(0, ...Object.values(campaign.bestScores || {}).filter(Number.isFinite)) };
-  }
+  },
+  parkur: () => read('oyunarasi-parkur-v1') || {},
+  uzay: () => read('oyunarasi-uzay-v1') || {},
+  'denge-topu': () => read('oyunarasi-denge-topu-v1') || {},
+  'mini-golf': () => read('oyunarasi-mini-golf-v1') || {},
+  'blok-kirici': () => read('oyunarasi-blok-kirici-v1') || {}
 };
 
 const time = value => {
@@ -81,10 +85,15 @@ const FIELDS = {
   okey: [['Maç galibiyeti', 'matchWins', number], ['El galibiyeti', 'roundWins', number], ['Zor bota karşı', 'hardWins', number]],
   pisti: [['Maç galibiyeti', 'matchWins', number], ['Pişti sayısı', 'pistiCount', number], ['En yüksek skor', 'bestScore', number]],
   'dort-tas': [['Toplam galibiyet', 'wins', number], ['Bot galibiyeti', 'botWins', number], ['Zor bot galibiyeti', 'hardWins', number], ['Aynı cihaz galibiyeti', 'localWins', number], ['Beraberlik', 'draws', number]],
-  'platform-macera': [['En ileri bölüm', 'furthestLevel', value => `${number(value)} / 24`], ['Tamamlanan bölüm', 'completedLevels', number], ['Toplam yıldız', 'totalStars', value => `${number(value)} / 72`], ['En iyi skor', 'bestScore', number]]
+  'platform-macera': [['En ileri bölüm', 'furthestLevel', value => `${number(value)} / 24`], ['Tamamlanan bölüm', 'completedLevels', number], ['Toplam yıldız', 'totalStars', value => `${number(value)} / 72`], ['En iyi skor', 'bestScore', number]],
+  parkur: [['En iyi skor', 'bestScore', number], ['En uzun yol', 'bestDistance', value => `${number(value)} m`]],
+  uzay: [['En iyi skor', 'bestScore', number], ['En yüksek dalga', 'bestWave', number]],
+  'denge-topu': [['En iyi skor', 'bestScore', number], ['En uzun yol', 'bestDistance', value => `${number(value)} m`]],
+  'mini-golf': [['En az vuruş', 'bestStrokes', number]],
+  'blok-kirici': [['En iyi skor', 'bestScore', number]]
 };
 
-// Süre ve hamlede küçük olan, diğer her şeyde büyük olan değer daha iyidir.
+// Süre, hamle ve vuruşta küçük olan, diğer her şeyde büyük olan değer daha iyidir.
 function best(a, b, key = '') {
   if (a && typeof a === 'object' && !Array.isArray(a)) {
     const keys = new Set([...Object.keys(a), ...Object.keys(b && typeof b === 'object' ? b : {})]);
@@ -93,11 +102,14 @@ function best(a, b, key = '') {
   if (b && typeof b === 'object' && !Array.isArray(b)) return best(b, a, key);
   const valid = [a, b].filter(value => Number.isFinite(value));
   if (!valid.length) return a ?? b ?? null;
-  return /Ms$|Moves$/.test(key) ? Math.min(...valid) : Math.max(...valid);
+  return /(Ms|Moves|Strokes)$/.test(key) ? Math.min(...valid) : Math.max(...valid);
 }
 
 const pick = (object, path) => path.split('.').reduce((value, part) => value?.[part], object);
 const meaningful = value => Number.isFinite(value) && value > 0;
+// Hiç oynamamış birinde de 1 olan alanlar: tek başına "rekor var" saydırmaz.
+const STARTS_AT_ONE = new Set(['bestWave', 'furthestLevel']);
+const isRecord = row => meaningful(row.value) && !(STARTS_AT_ONE.has(row.path) && row.value === 1);
 
 function statsFor(id, profileStats) {
   const merged = best(LOCAL[id]?.() || {}, profileStats?.[id] || {});
@@ -108,55 +120,12 @@ function statsFor(id, profileStats) {
   return merged;
 }
 
-function render(profileStats, signedIn) {
-  const list = document.querySelector('#records-list');
-  const games = (window.OYUN_ARASI_GAMES || []).filter(game => !game.soon);
-  let played = 0;
-  list.replaceChildren(...games.map(game => {
-    const stats = statsFor(game.id, profileStats);
-    const rows = (FIELDS[game.id] || []).map(([label, path, format]) => ({ label, format, value: pick(stats, path) }));
-    const hasAny = rows.some(row => meaningful(row.value));
-    if (hasAny) played += 1;
-
-    const item = document.createElement('li');
-    item.className = `record-card${hasAny ? '' : ' is-empty'}`;
-    const link = document.createElement('a');
-    link.className = 'record-game';
-    link.href = `../${game.href}`;
-    if (game.image) link.append(Object.assign(document.createElement('img'), { src: `../${game.image}`, alt: '', loading: 'lazy' }));
-    link.append(Object.assign(document.createElement('strong'), { textContent: game.title }));
-    item.append(link);
-
-    if (hasAny) {
-      const values = document.createElement('dl');
-      for (const row of rows) {
-        const wrap = document.createElement('div');
-        wrap.append(
-          Object.assign(document.createElement('dt'), { textContent: row.label }),
-          Object.assign(document.createElement('dd'), { textContent: meaningful(row.value) ? row.format(row.value) : '—' })
-        );
-        values.append(wrap);
-      }
-      item.append(values);
-    } else {
-      const empty = document.createElement('a');
-      empty.className = 'record-empty';
-      empty.href = `../${game.href}`;
-      empty.textContent = 'Henüz oynamadın · Oyna →';
-      item.append(empty);
-    }
-    return item;
-  }));
-  document.querySelector('#records-summary').textContent = signedIn
-    ? `${played} oyunda rekorun var. Hesabındaki tüm cihazların en iyi sonuçları gösteriliyor.`
-    : `${played} oyunda rekorun var. Giriş yaparsan diğer cihazlarındaki rekorlar da burada birleşir.`;
+// Bir oyunun rekor satırları: { rows: [{ label, text }], hasAny }.
+export function recordsFor(id, profileStats = null) {
+  const stats = statsFor(id, profileStats);
+  const rows = (FIELDS[id] || []).map(([label, path, format]) => ({ label, path, format, value: pick(stats, path) }));
+  return {
+    hasAny: rows.some(isRecord),
+    rows: rows.map(({ label, format, value }) => ({ label, text: meaningful(value) ? format(value) : '—' }))
+  };
 }
-
-render(null, false);
-loadFirebaseClient()
-  .then(({ platformFirebase }) => platformFirebase.onAuthStateChanged(async user => {
-    if (!user) { render(null, false); return; }
-    try { render((await platformFirebase.loadProfile(user))?.gameStats || null, true); }
-    catch { render(null, false); }
-  }))
-  .catch(() => {});

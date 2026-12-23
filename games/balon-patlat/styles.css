@@ -1,6 +1,6 @@
 /* Balon Patlat — gökyüzü sahnesi tamamen canvas'ta çizilir; hedef tabelası, süre halkası ve canlar da
    tahtanın içindedir. Burada yalnızca çerçeve, panel düğmeleri ve başlangıç/mola/bitiş kartı var. */
-body[data-game='balon-patlat'] { --frame: #2b3f8f; --title: #e23d6d; --title-shadow: #7b1936; --accent: #ff4f7b; --accent-deep: #c9224f; --accent-soft: #ffe8ee; }
+body[data-game='balon-patlat'] { --frame: #2b3f8f;  --accent: #ff4f7b; --accent-deep: #c9224f; --accent-soft: #ffe8ee; }
 
 .play-panel .board-frame {
   position: relative; display: block; width: min(100%, 480px, max(280px, calc((100svh - 250px) * .75))); aspect-ratio: 3 / 4;
@@ -19,17 +19,17 @@ body[data-game='balon-patlat'] { --frame: #2b3f8f; --title: #e23d6d; --title-sha
 #sound-button[aria-pressed='true'] .icon-sound-off, #sound-button[aria-pressed='false'] .icon-sound-on { display: none; }
 #sound-button[aria-pressed='true'] { border-color: #ffd23f; color: #ffd23f; }
 
-.play-panel-head #new-game { min-height: 44px; padding: 0 12px; font-size: 16px; }
-.play-panel-head .actions:has(.icon-toggle) { gap: 6px; }
+.play-toolbar #new-game { min-height: 44px; padding: 0 12px; font-size: 16px; }
+.play-toolbar .actions:has(.icon-toggle) { gap: 6px; }
 
 .goal-equation .goal-light { min-width: 110px; }
 
 @media (max-width: 760px) {
   .play-panel .board-frame { width: 100%; border-radius: 18px; }
-  .play-panel-head .actions .icon-toggle { flex: 0 0 46px; }
+  .play-toolbar .actions .icon-toggle { flex: 0 0 46px; }
 }
 @media (hover: none) { .dart-board { cursor: default; } }
 
 /* Tam ekran: tahta genişliği game-shell'in sığdırdığı çerçeveden gelir (--fs-fit-w), 3:4 oranı korunur. */
-.play-panel.is-fullscreen .board-frame { max-width: none; }
+.play-panel.is-fitted .board-frame { max-width: none; }
 

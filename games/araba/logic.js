@@ -11,6 +11,8 @@ export const TRAFFIC_SPEED = 10;        // m/s, every other car drives at the sa
 export const START_SPEED = 22;          // m/s
 export const MAX_SPEED = 58;
 export const COIN_POINTS = 50;
+export const CLOSE_CALL_POINTS = 100;
+export const COMBO_WINDOW = 3.5;        // seconds between two close calls that still count as a combo
 const LANE_CHANGE_SPEED = 9;            // lanes per second
 const SPAWN_Y = -CAR_LENGTH - 4;
 
@@ -28,9 +30,16 @@ export function createGame(seed = Math.floor(Math.random() * 4294967296)) {
     speed: START_SPEED,
     distance: 0,
     coins: 0,
+    nitro: 35,            // start with some nitro to try right away (0 - 100)
+    isNitroActive: false,
+    combo: 1,
+    makasBonus: 0,
+    lastCloseCall: null,  // elapsed time of the last close call
+    recentEvents: [],
     elapsed: 0,
-    cars: [],             // { lane, y, color }
-    pickups: [],          // { lane, y }
+    nextId: 1,            // every car and coin keeps its own id, so the screen can follow it
+    cars: [],             // { id, lane, y, color, model, closeCalled }
+    pickups: [],          // { id, lane, y }
     sinceSpawn: 0,        // metres the road moved since the last wave
     nextGap: 30,
     open: [0, 1, 2, 3],   // lanes left free by the last wave
@@ -40,7 +49,7 @@ export function createGame(seed = Math.floor(Math.random() * 4294967296)) {
 }
 
 export function score(game) {
-  return Math.floor(game.distance) + game.coins * COIN_POINTS;
+  return Math.floor(game.distance) + game.coins * COIN_POINTS + (game.makasBonus || 0);
 }
 
 // Speed and traffic grow with distance: gaps between waves shrink and more lanes get blocked.
@@ -68,8 +77,15 @@ function spawnWave(game) {
   const blocked = lanes.slice(0, Math.min(blockedCount, LANES - 1));
   const open = [...keep, ...lanes.slice(blocked.length)];
   game.open = open;
-  blocked.forEach(lane => game.cars.push({ lane, y: SPAWN_Y - nextRandom(game) * 3, color: Math.floor(nextRandom(game) * 5) }));
-  if (nextRandom(game) < 0.45) game.pickups.push({ lane: open[Math.floor(nextRandom(game) * open.length)], y: SPAWN_Y + 3 });
+  blocked.forEach(lane => game.cars.push({
+    id: game.nextId++,
+    lane,
+    y: SPAWN_Y - nextRandom(game) * 3,
+    color: Math.floor(nextRandom(game) * 5),
+    model: Math.floor(nextRandom(game) * 4),
+    closeCalled: false
+  }));
+  if (nextRandom(game) < 0.45) game.pickups.push({ id: game.nextId++, lane: open[Math.floor(nextRandom(game) * open.length)], y: SPAWN_Y + 3 });
   game.waves += 1;
   game.sinceSpawn = 0;
   game.nextGap = waveGap(game);
@@ -102,12 +118,35 @@ export function collides(game, car) {
   return sideways && lengthwise;
 }
 
-export function step(game, dt) {
+export function step(game, dt, input = { throttle: 1, brake: 0, nitro: 0 }) {
   if (game.status !== 'playing' || dt <= 0) return game;
-  const next = { ...game, cars: game.cars.map(car => ({ ...car })), pickups: game.pickups.map(p => ({ ...p })) };
+  const next = {
+    ...game,
+    cars: game.cars.map(car => ({ ...car })),
+    pickups: game.pickups.map(p => ({ ...p })),
+    recentEvents: []
+  };
   const slice = Math.min(dt, 0.05);
   next.elapsed += slice;
-  next.speed = speedFor(next.distance);
+
+  const baseSpeed = speedFor(next.distance);
+  let targetSpeed = baseSpeed;
+
+  // Nitro boost
+  if (input.nitro && (next.nitro || 0) > 0) {
+    next.isNitroActive = true;
+    next.nitro = Math.max(0, next.nitro - 28 * slice);
+    targetSpeed = Math.min(MAX_SPEED + 14, baseSpeed * 1.3 + 8);
+  } else {
+    next.isNitroActive = false;
+    if (input.brake) {
+      targetSpeed = Math.max(12, baseSpeed * 0.48);
+    } else if (input.throttle === 0) {
+      targetSpeed = Math.max(16, baseSpeed * 0.72);
+    }
+  }
+
+  next.speed = targetSpeed;
   next.distance += next.speed * slice;
 
   // Slide toward the chosen lane.
@@ -122,23 +161,53 @@ export function step(game, dt) {
   next.sinceSpawn += approach * slice;
   if (next.sinceSpawn >= next.nextGap) spawnWave(next);
 
+  // Close Call (Makas) detection:
+  // Passing right beside an enemy car without hitting it, at high speed (> 22 m/s / 80 km/h)
+  if (next.speed >= 22) {
+    next.cars.forEach(car => {
+      if (car.closeCalled) return;
+      const sideways = Math.abs(car.lane - next.x);
+      const lengthwise = Math.abs(car.y - PLAYER_Y);
+      if (sideways >= CAR_WIDTH && sideways <= 1.05 && lengthwise < CAR_LENGTH * 0.75) {
+        car.closeCalled = true;
+        const currentCombo = next.lastCloseCall !== null && next.elapsed - next.lastCloseCall < COMBO_WINDOW ? next.combo + 1 : 1;
+        next.combo = currentCombo;
+        next.lastCloseCall = next.elapsed;
+        const points = CLOSE_CALL_POINTS * currentCombo;
+        next.makasBonus = (next.makasBonus || 0) + points;
+        next.nitro = Math.min(100, (next.nitro || 0) + 25);
+        next.recentEvents.push({ type: 'makas', points, combo: currentCombo, lane: car.lane });
+      }
+    });
+  }
+
+  if (next.lastCloseCall === null || next.elapsed - next.lastCloseCall >= COMBO_WINDOW) next.combo = 1;
+
   next.pickups = next.pickups.filter(pickup => {
-    if (Math.abs(pickup.lane - next.x) < 0.5 && Math.abs(pickup.y - PLAYER_Y) < CAR_LENGTH * 0.8) { next.coins += 1; return false; }
+    if (Math.abs(pickup.lane - next.x) < 0.5 && Math.abs(pickup.y - PLAYER_Y) < CAR_LENGTH * 0.8) {
+      next.coins += 1;
+      next.nitro = Math.min(100, (next.nitro || 0) + 15);
+      next.recentEvents.push({ type: 'coin', points: COIN_POINTS, x: pickup.lane, y: pickup.y });
+      return false;
+    }
     return pickup.y < VIEW + 10;
   });
+
   next.cars = next.cars.filter(car => car.y < VIEW + CAR_LENGTH);
   if (next.cars.some(car => collides(next, car))) next.status = 'over';
   return next;
 }
 
 // Runs step() in slices no longer than 50 ms so fast frames and slow frames play the same.
-export function advance(game, seconds) {
+export function advance(game, seconds, input = { throttle: 1, brake: 0, nitro: 0 }) {
   let current = game;
   let left = Math.min(seconds, 0.25);
+  const events = [];
   while (left > 0 && current.status === 'playing') {
     const slice = Math.min(left, 0.05);
-    current = step(current, slice);
+    current = step(current, slice, input);
+    events.push(...current.recentEvents);
     left -= slice;
   }
-  return current;
+  return current === game ? game : { ...current, recentEvents: events };
 }

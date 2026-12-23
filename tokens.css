@@ -1,0 +1,65 @@
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Outfit:wght@400;500;600;700;800&family=Roboto+Condensed:wght@400;500;600;700;800&display=swap');
+
+/* Oyun Arası tasarım seti: renk, yazı, köşe ve gölge değerlerinin tek kaynağı. Her sayfada ilk yüklenen stildir.
+   Yeni bir renk gerekiyorsa önce buradakilerden biri kullanılır; oyunun kendi vurgu rengi game-shell.css'tedir. */
+:root {
+  --paper: #f8f4ec;
+  --surface: #fffdf8;
+  --card: #fff;
+  --ink: #0d1b4c;
+  --muted: #59607c;
+  --line: #e7e2d6;
+  --blue: #0a2fb5;
+  --blue-soft: #e4e9fb;
+  --orange: #f25a1d;
+  --yellow: #fecf40;
+  --green: #1f7a4d;
+  --pink: #c93a62;
+  --danger: #b3261e;
+
+  /* Kategori renkleri: ana sayfadaki seçim düğmeleri ve oyun sayfasındaki etiket. */
+  --cat-word: #ffcb36;
+  --cat-puzzle: #f7a8c0;
+  --cat-table: #8fdcb4;
+  --cat-action: #a9c0ff;
+
+  --font-text: 'Outfit', system-ui, sans-serif;
+  --font-display: 'Fredoka', 'Outfit', sans-serif;
+
+  --r-s: 10px;
+  --r-m: 16px;
+  --r-l: 22px;
+  --r-full: 999px;
+  --shadow-1: 0 2px 8px rgb(13 27 76 / .08);
+  --shadow-2: 0 10px 26px rgb(13 27 76 / .16);
+
+  --header-h: 60px;
+  --page-w: 1560px;
+  --page-pad: 24px;
+}
+@media (max-width: 760px) {
+  :root { --page-pad: 14px; --header-h: 56px; }
+}
+
+/* Her sayfanın ortak başlangıcı */
+* { box-sizing: border-box; }
+html { background: var(--paper); -webkit-text-size-adjust: 100%; }
+body { min-width: 0; min-height: 100vh; margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font-text); -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p { margin: 0; }
+a { color: inherit; }
+button, select, input { font: inherit; }
+button, select, a { -webkit-tap-highlight-color: transparent; }
+:is(a, button, select, input, summary, [tabindex]):focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
+[hidden], .hidden { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Ortak oyun kartı (game-related.js): oyun sayfasındaki öneriler ve Profilim */
+.more-tile { display: grid; align-content: start; gap: 6px; min-width: 0; border-radius: var(--r-m); }
+.more-art { display: block; overflow: hidden; aspect-ratio: 1; border-radius: var(--r-m); background: #e4dfd3; box-shadow: var(--shadow-1); transition: transform .15s; }
+.more-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.more-name { overflow: hidden; padding: 0 2px; font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.more-tile:hover .more-art { transform: translateY(-3px); }
+@media (prefers-reduced-motion: reduce) {
+  .more-art { transition: none; }
+  .more-tile:hover .more-art { transform: none; }
+}

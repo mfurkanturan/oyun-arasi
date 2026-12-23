@@ -12,10 +12,13 @@
   .ad-rail-right { right: 7px; }
   .ad-rail .ad-content { width: 160px; min-height: 600px; }
 }
-.privacy-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; padding: 24px 16px; font: 14px/1.6 system-ui, sans-serif; }
-.privacy-links a, .privacy-links button { color: #0d1b4c; text-decoration: underline; }
+.privacy-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; padding: 24px 16px; font: 14px/1.6 var(--font-text); }
+.privacy-links a, .privacy-links button { color: var(--ink); text-decoration: underline; }
 .privacy-links button { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
 .privacy-links [role="status"] { flex-basis: 100%; text-align: center; }
-.privacy-document { max-width: 760px; padding: 24px; margin: 24px auto; font: 16px/1.75 system-ui, sans-serif; color: #17213b; }
+.privacy-document { max-width: 760px; padding: 24px; margin: 24px auto; color: var(--ink); font-size: 17px; line-height: 1.7; }
+.privacy-document h1 { font: 700 38px / 1.1 var(--font-display); }
+.privacy-document h2 { margin-top: 28px; font: 700 22px / 1.2 var(--font-display); }
+.privacy-document p { margin-top: 10px; }
 .privacy-document a { text-decoration: underline; }
 @media (max-width: 767px) { .ad-content { min-height: 120px; } }

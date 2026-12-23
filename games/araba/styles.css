@@ -16,7 +16,7 @@ body[data-game='araba'] { --frame: #d6362b; --title: #d6362b; --title-shadow: #9
 #sound-button svg { flex-shrink: 0; }
 .hidden { display: none !important; }
 
-.steer-pad { display: none; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: 420px; }
+.steer-pad { display: none; grid-template-columns: 1fr 72px 1fr; gap: 10px; width: 100%; max-width: 420px; }
 .steer-pad button { height: 60px; padding: 0; border: 0; border-radius: 16px; background: rgb(255 255 255 / .2); color: #fff; font: 700 30px 'Fredoka', sans-serif; touch-action: manipulation; user-select: none; -webkit-user-select: none; cursor: pointer; }
 .steer-pad button:active, .steer-pad button.pressed { background: #fecf40; color: var(--ink); }
 @media (pointer: coarse) { .steer-pad { display: grid; } }
@@ -40,5 +40,6 @@ body[data-game='araba'] .goal-equation b.goal-light { background: #3d4250; }
   .play-panel.is-fullscreen .steer-pad { display: contents; }
   .play-panel.is-fullscreen .steer-pad button { grid-row: 1; height: auto; min-height: 0; }
   .play-panel.is-fullscreen .steer-pad button:first-child { grid-column: 1; }
+  .play-panel.is-fullscreen .steer-pad button[data-nitro] { z-index: 2; grid-column: 2; align-self: end; justify-self: center; width: 96px; height: 52px; margin-bottom: 10px; }
   .play-panel.is-fullscreen .steer-pad button:last-child { grid-column: 3; }
 }

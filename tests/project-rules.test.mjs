@@ -85,6 +85,12 @@ test('34: betiklerde kişisel bilgisayar yolu yok', () => {
   assert.deepEqual(failing([...scripts, ...tools], path => !/[A-Za-z]:[\\/]+Users[\\/]/.test(read(path))), []);
 });
 
+test('15: Araba molaya geçince bütün girdileri ve motor sesini bırakıyor', () => {
+  const pause = read('games/araba/script.js').match(/function pause\(\) \{[\s\S]*?\n\}/)[0];
+  assert.ok(pause.indexOf('releaseInputs()') < pause.indexOf("game.status !== 'playing'"), 'tuşlar oyun durmuş olsa da bırakılmalı');
+  assert.match(pause, /updateAudioFrame\(0, 0, false, false, false\)/);
+});
+
 test('16: yeni 3B oyunlar sabit adımla ilerliyor', () => {
   const physics = games.filter(game => read(`games/${game}/index.html`).includes('vendor/three.min.js') && game !== 'araba');
   assert.ok(physics.length >= 5);

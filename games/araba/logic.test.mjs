@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LANES, PLAYER_Y, CAR_LENGTH, START_SPEED, MAX_SPEED, COIN_POINTS, createGame, startGame, pauseGame, steer, steerToward, step, advance, score, speedFor, collides } from './logic.js';
+import { LANES, PLAYER_Y, CAR_LENGTH, START_SPEED, MAX_SPEED, TRAFFIC_SPEED, COIN_POINTS, CLOSE_CALL_POINTS, COMBO_WINDOW, createGame, startGame, pauseGame, steer, steerToward, step, advance, score, speedFor, collides } from './logic.js';
 
 const playing = (seed = 7) => startGame(createGame(seed));
 
@@ -131,4 +131,79 @@ test('adalet: ileriye 2,6 sn bakıp tam tarayan bir oyuncu, dalgalar hangi tohum
     }
     assert.equal(game.status, 'playing');
   }
+});
+
+// ---- Gaz, fren, nitro, makas ----
+const drive = { throttle: 1, brake: 0, nitro: 0 };
+const beside = (extra = {}) => ({ id: 1, lane: 2, y: PLAYER_Y, color: 0, model: 0, closeCalled: false, ...extra });
+
+test('fren yavaşlatır, gazı bırakmak daha az yavaşlatır', () => {
+  const full = step(playing(), 0.05, drive);
+  const coast = step(playing(), 0.05, { ...drive, throttle: 0 });
+  const brake = step(playing(), 0.05, { ...drive, throttle: 0, brake: 1 });
+  assert.ok(brake.speed < coast.speed && coast.speed < full.speed);
+  assert.ok(brake.speed > TRAFFIC_SPEED, 'frende bile trafik geriye akar');
+});
+
+test('nitro hızlandırır, tükenir ve bitince kendiliğinden kapanır', () => {
+  let game = { ...playing(), cars: [], nitro: 10 };
+  const plain = step(game, 0.05, drive);
+  game = step(game, 0.05, { ...drive, nitro: 1 });
+  assert.ok(game.isNitroActive && game.speed > plain.speed && game.nitro < 10);
+  for (let i = 0; i < 20; i += 1) game = step({ ...game, cars: [], pickups: [] }, 0.05, { ...drive, nitro: 1 });
+  assert.equal(game.nitro, 0);
+  assert.equal(game.isNitroActive, false);
+});
+
+test('makas: yan şeritteki araç bir kez sayılır, puan ve nitro verir', () => {
+  let game = step({ ...playing(), cars: [beside()], nitro: 0 }, 0.05, drive);
+  assert.equal(game.makasBonus, CLOSE_CALL_POINTS);
+  assert.equal(game.combo, 1, 'yarışın ilk makası kombo sayılmaz');
+  assert.equal(game.nitro, 25);
+  assert.equal(score(game), Math.floor(game.distance) + CLOSE_CALL_POINTS);
+  game = step(game, 0.05, drive);
+  assert.equal(game.makasBonus, CLOSE_CALL_POINTS, 'aynı araç ikinci kez sayılmaz');
+});
+
+test('makas: iki şerit ötedeki araç ve yavaş geçiş sayılmaz', () => {
+  assert.equal(step({ ...playing(), cars: [beside({ lane: 3 })] }, 0.05, drive).makasBonus, 0);
+  assert.equal(step({ ...playing(), cars: [beside()] }, 0.05, { ...drive, throttle: 0, brake: 1 }).makasBonus, 0);
+});
+
+test('kombo süre içinde büyür, süre dolunca sıfırlanır', () => {
+  let game = step({ ...playing(), cars: [beside()] }, 0.05, drive);
+  game = step({ ...game, cars: [beside({ id: 2 })] }, 0.05, drive);
+  assert.equal(game.combo, 2);
+  assert.equal(game.makasBonus, 3 * CLOSE_CALL_POINTS);
+  for (let t = 0; t < COMBO_WINDOW + 0.1; t += 0.05) game = step({ ...game, cars: [], pickups: [] }, 0.05, drive);
+  assert.equal(game.combo, 1);
+  assert.equal(step({ ...game, cars: [beside({ id: 3 })] }, 0.05, drive).combo, 1);
+});
+
+test('nitro deposu 100 birimi aşmaz', () => {
+  assert.equal(step({ ...playing(), cars: [beside()], pickups: [{ id: 9, lane: 1, y: PLAYER_Y }], nitro: 90 }, 0.05, drive).nitro, 100);
+});
+
+test('araç ve jeton kimlikleri tekildir; öndeki araç yoldan çıkınca kalanlarınki değişmez', () => {
+  let game = { ...playing(5), distance: 3000 };
+  const kinds = new Map();
+  for (let i = 0; i < 3000; i += 1) {
+    game = { ...step(game, 0.05, drive), status: 'playing' };
+    const ids = [...game.cars, ...game.pickups].map(item => item.id);
+    assert.equal(new Set(ids).size, ids.length);
+    for (const car of game.cars) {
+      const kind = `${car.lane}:${car.color}:${car.model}`;
+      assert.equal(kinds.get(car.id) ?? kind, kind, 'araç yolda renk ya da model değiştirmemeli');
+      kinds.set(car.id, kind);
+    }
+  }
+  assert.ok(kinds.size > 50);
+});
+
+test('uzun karede olaylar kaybolmaz ve step önceki durumu değiştirmez', () => {
+  const before = Object.freeze({ ...playing(), cars: [Object.freeze(beside())], pickups: [Object.freeze({ id: 9, lane: 1, y: PLAYER_Y })] });
+  const copy = structuredClone(before);
+  const after = advance(before, 0.2, drive);
+  assert.deepEqual(after.recentEvents.map(event => event.type).sort(), ['coin', 'makas']);
+  assert.deepEqual(before, copy);
 });

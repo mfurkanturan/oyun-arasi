@@ -1,6 +1,7 @@
 import { LANES, VIEW, PLAYER_Y, CAR_LENGTH, CAR_WIDTH, TRAFFIC_SPEED, createGame, startGame, pauseGame, steer, steerToward, advance, score } from './logic.js?v=202612231714';
 import { syncGameOnAccountChange } from '../../cloud-sync.js?v=202612231714';
 import { createStage } from '../../game-stage.js?v=202612231714';
+import { isTyping, smoothing } from '../../game-runtime.js?v=202612231714';
 import { initAudio, setSoundEnabled, isSoundEnabled, updateAudioFrame, playCloseCall, playNitroIgnite, playCoin, playCrash } from './audio.js?v=202612231714';
 
 /* global THREE */
@@ -53,6 +54,7 @@ let trafficMeshes = new Map(); // car ID/ref -> THREE.Group
 let coinMeshes = new Map();
 let exhaustParticles = [];
 let exhaustDue = 0;
+let exhaustShapes = null;
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 let crashDebris3D = [];
 let skidDecals = [];
@@ -82,11 +84,14 @@ function formatDistance(metres) {
 
 // ---- 3D DÜNYA VE SAHNE KURULUMU -------------------------------------------------------------
 
+// Sahneden çıkan nesnenin ekran kartında tuttuğu belleği de bırakır.
+function discardMesh(object) {
+  scene.remove(object);
+  object.traverse(node => { node.geometry?.dispose(); node.material?.dispose(); });
+}
+
 function init3D() {
-  if (typeof THREE === 'undefined') {
-    console.error('Three.js henüz yüklenmedi');
-    return;
-  }
+  if (typeof THREE === 'undefined') throw new Error('Three.js yüklenmedi');
 
   // 1. WebGL Renderer
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
@@ -437,11 +442,11 @@ function create3DCoin() {
 
 function emit3DExhaust(pos, isNitro) {
   const count = isNitro ? 4 : 1;
+  exhaustShapes ||= { nitro: new THREE.SphereGeometry(0.16, 6, 6), smoke: new THREE.SphereGeometry(0.1, 6, 6) };
   for (let i = 0; i < count; i++) {
-    const geo = new THREE.SphereGeometry(isNitro ? 0.16 : 0.1, 6, 6);
     const col = isNitro ? (Math.random() > 0.4 ? 0x38bdf8 : 0xf97316) : 0x94a3b8;
     const mat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: isNitro ? 0.9 : 0.5 });
-    const p = new THREE.Mesh(geo, mat);
+    const p = new THREE.Mesh(isNitro ? exhaustShapes.nitro : exhaustShapes.smoke, mat);
 
     // Çift egzoz çıkışı
     const side = Math.random() > 0.5 ? -0.45 : 0.45;
@@ -519,8 +524,6 @@ function frame(now) {
   const elapsed = Math.min((now - lastFrame) / 1000, 0.05);
   lastFrame = now;
 
-  if (!renderer) init3D();
-
   if (renderer && scene && camera) {
     if (game.status === 'playing') {
       const inputState = {
@@ -537,7 +540,7 @@ function frame(now) {
       game = advance(game, elapsed, inputState);
 
       // Event Kontrolleri (Makas & Jeton)
-      if (game.recentEvents?.length) {
+      if (elapsed > 0 && game.recentEvents.length) {
         for (const ev of game.recentEvents) {
           if (ev.type === 'makas') {
             playCloseCall();
@@ -567,7 +570,7 @@ function frame(now) {
       // Gövde Yatma (Body-Roll) & Direksiyon Açısı
       const deltaLane = (game.lane - game.x);
       const targetRoll = deltaLane * -0.22;
-      carRollAngle += (targetRoll - carRollAngle) * Math.min(1, elapsed * 15);
+      carRollAngle += (targetRoll - carRollAngle) * smoothing(0.25, elapsed);
       playerGroup.rotation.z = carRollAngle;
       playerGroup.rotation.y = deltaLane * -0.15;
 
@@ -616,7 +619,7 @@ function frame(now) {
 
       // Kamera Dinamiği (Speed FOV & Chase)
       const targetFOV = reducedMotion.matches ? 58 : game.isNitroActive ? 68 : Math.min(66, 58 + (game.speed - 22) * 0.25);
-      camera.fov += (targetFOV - camera.fov) * Math.min(1, elapsed * 6);
+      camera.fov += (targetFOV - camera.fov) * smoothing(0.1, elapsed);
       camera.updateProjectionMatrix();
 
       camera.position.x = playerGroup.position.x * 0.65;
@@ -651,13 +654,13 @@ function frame(now) {
 function update3DTraffic() {
   const currentCars = new Set();
 
-  game.cars.forEach((car, index) => {
-    currentCars.add(index);
-    let mesh = trafficMeshes.get(index);
+  game.cars.forEach(car => {
+    currentCars.add(car.id);
+    let mesh = trafficMeshes.get(car.id);
     if (!mesh) {
       mesh = create3DTrafficCar(car.model || 0, car.color || 0);
       scene.add(mesh);
-      trafficMeshes.set(index, mesh);
+      trafficMeshes.set(car.id, mesh);
     }
 
     // 2D y pozisyonunu (0..100) 3D Z pozisyonuna dönüştür
@@ -670,7 +673,7 @@ function update3DTraffic() {
   // Ekrandan çıkan araçları sahneden kaldır
   for (const [id, mesh] of trafficMeshes.entries()) {
     if (!currentCars.has(id)) {
-      scene.remove(mesh);
+      discardMesh(mesh);
       trafficMeshes.delete(id);
     }
   }
@@ -680,25 +683,25 @@ function update3DTraffic() {
 function update3DCoins(now) {
   const currentPickups = new Set();
 
-  game.pickups.forEach((pickup, index) => {
-    currentPickups.add(index);
-    let mesh = coinMeshes.get(index);
+  game.pickups.forEach(pickup => {
+    currentPickups.add(pickup.id);
+    let mesh = coinMeshes.get(pickup.id);
     if (!mesh) {
       mesh = create3DCoin();
       scene.add(mesh);
-      coinMeshes.set(index, mesh);
+      coinMeshes.set(pickup.id, mesh);
     }
 
     const targetX = (pickup.lane - 1.5) * LANE_WIDTH_3D;
     const targetZ = -(PLAYER_Y - pickup.y) * Z_SCALE;
 
-    mesh.position.set(targetX, 0.9 + Math.sin(now * 0.006 + index) * 0.2, targetZ);
+    mesh.position.set(targetX, 0.9 + Math.sin(now * 0.006 + pickup.id) * 0.2, targetZ);
     mesh.rotation.y = now * 0.003;
   });
 
   for (const [id, mesh] of coinMeshes.entries()) {
     if (!currentPickups.has(id)) {
-      scene.remove(mesh);
+      discardMesh(mesh);
       coinMeshes.delete(id);
     }
   }
@@ -714,6 +717,7 @@ function update3DExhaust(elapsed) {
     p.mesh.material.opacity = p.life;
     if (p.life <= 0) {
       scene.remove(p.mesh);
+      p.mesh.material.dispose();
       exhaustParticles.splice(i, 1);
     }
   }
@@ -736,7 +740,7 @@ function update3DCrash(elapsed) {
     d.mesh.rotation.z += d.rz * elapsed * 60;
 
     if (d.life <= 0) {
-      scene.remove(d.mesh);
+      discardMesh(d.mesh);
       crashDebris3D.splice(i, 1);
     }
   }
@@ -872,7 +876,7 @@ function finishRun() {
   saveRecords();
   statusElement.textContent = `Kaza! ${formatDistance(game.distance)} yol, ${points.toLocaleString('tr-TR')} puan.${newRecord ? ' Yeni rekor!' : ''}`;
   if (navigator.vibrate) navigator.vibrate([100, 50, 120]);
-  setTimeout(renderOverlay, 700);
+  setTimeout(renderOverlay, 720);
 }
 
 function play() {
@@ -883,9 +887,18 @@ function play() {
   renderOverlay();
 }
 
+function releaseInputs() {
+  Object.assign(inputs, { left: false, right: false, throttle: true, brake: false, nitro: false });
+  prevNitro = false;
+  document.querySelectorAll('.steer-pad .pressed').forEach(button => button.classList.remove('pressed'));
+}
+
 function pause() {
+  releaseInputs();
   if (game.status !== 'playing') return;
   game = pauseGame(game);
+  // Sekme gizliyken çizim döngüsü durur; motor sesi burada kesilmezse çalmaya devam eder.
+  updateAudioFrame(0, 0, false, false, false);
   statusElement.textContent = 'Oyun duraklatıldı.';
   renderOverlay();
 }
@@ -894,11 +907,16 @@ function newGame() {
   initAudio();
   game = startGame(createGame());
   lastShown = -1;
-  exhaustParticles.forEach(p => scene.remove(p.mesh));
+  exhaustParticles.forEach(p => { scene.remove(p.mesh); p.mesh.material.dispose(); });
   exhaustParticles = [];
-  crashDebris3D.forEach(d => scene.remove(d.mesh));
+  crashDebris3D.forEach(d => discardMesh(d.mesh));
   crashDebris3D = [];
   floatingTexts = [];
+  // Kimlikler her yarışta baştan başlar; önceki yarışın araçları yenilerinin yerine geçmesin.
+  for (const meshes of [trafficMeshes, coinMeshes]) {
+    meshes.forEach(mesh => discardMesh(mesh));
+    meshes.clear();
+  }
   if (playerGroup) {
     playerGroup.position.set(0, 0, PLAYER_3D_Z);
     playerGroup.rotation.set(0, 0, 0);
@@ -914,20 +932,16 @@ function turn(direction) {
 
 // ---- KONTROL VE ETKİLEŞİM -------------------------------------------------------------------
 
-function isTyping(target) {
-  return target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
-}
-
 document.addEventListener('keydown', event => {
-  if (isTyping(event.target) || event.metaKey || event.ctrlKey || event.altKey) return;
+  if (isTyping(event) || event.metaKey || event.ctrlKey || event.altKey) return;
   const key = event.key.toLocaleLowerCase('tr-TR');
 
   if (key === 'arrowleft' || key === 'a') {
     event.preventDefault();
-    if (!inputs.left) { inputs.left = true; turn(-1); }
+    if (!inputs.left && !event.repeat) { inputs.left = true; turn(-1); }
   } else if (key === 'arrowright' || key === 'd') {
     event.preventDefault();
-    if (!inputs.right) { inputs.right = true; turn(1); }
+    if (!inputs.right && !event.repeat) { inputs.right = true; turn(1); }
   } else if (key === 'arrowup' || key === 'w') {
     event.preventDefault();
     inputs.throttle = true;
@@ -939,11 +953,11 @@ document.addEventListener('keydown', event => {
   } else if (key === ' ') {
     event.preventDefault();
     if (game.status === 'ready' || game.status === 'paused') {
-      play();
+      if (!event.repeat) play();
     } else if (game.status === 'playing') {
       inputs.nitro = true;
     }
-  } else if (key === 'p' || key === 'escape') {
+  } else if ((key === 'p' || key === 'escape') && !event.repeat) {
     if (game.status === 'playing') { event.preventDefault(); pause(); }
     else if (key === 'p' && game.status === 'paused') play();
   }
@@ -959,6 +973,7 @@ document.addEventListener('keyup', event => {
 });
 
 // Dokunmatik Kontroller
+let pointerBrake = false;
 canvas.addEventListener('pointerdown', event => {
   event.preventDefault();
   initAudio();
@@ -967,15 +982,38 @@ canvas.addEventListener('pointerdown', event => {
   const clickY = event.clientY - rect.top;
 
   if (clickY > rect.height * 0.8) {
+    pointerBrake = true;
     inputs.brake = true;
+    inputs.throttle = false;
   } else {
     turn(clickX < rect.width / 2 ? -1 : 1);
   }
 });
 
-canvas.addEventListener('pointerup', () => { inputs.brake = false; inputs.throttle = true; });
+// Parmak yolun dışında kalksa da fren bırakılır.
+function releasePointerBrake() {
+  if (!pointerBrake) return;
+  pointerBrake = false;
+  inputs.brake = false;
+  inputs.throttle = true;
+}
+window.addEventListener('pointerup', releasePointerBrake);
+window.addEventListener('pointercancel', releasePointerBrake);
 
-document.querySelectorAll('.steer-pad button').forEach(button => {
+const nitroButton = document.querySelector('.steer-pad [data-nitro]');
+nitroButton.addEventListener('pointerdown', event => {
+  event.preventDefault();
+  initAudio();
+  if (game.status === 'ready' || game.status === 'paused') { play(); return; }
+  nitroButton.classList.add('pressed');
+  inputs.nitro = true;
+});
+for (const type of ['pointerup', 'pointercancel', 'pointerleave']) {
+  nitroButton.addEventListener(type, () => { nitroButton.classList.remove('pressed'); inputs.nitro = false; });
+}
+nitroButton.addEventListener('contextmenu', event => event.preventDefault());
+
+document.querySelectorAll('.steer-pad [data-steer]').forEach(button => {
   button.addEventListener('pointerdown', event => {
     event.preventDefault();
     initAudio();
@@ -1030,7 +1068,12 @@ function mergeRecords(local, remote) {
 }
 
 loadRecords();
-resize();
-renderOverlay();
 showScore();
-requestAnimationFrame(frame);
+try { init3D(); } catch (error) { renderer = null; console.error('3D sahne açılamadı:', error); }
+resize();
+if (renderer) {
+  renderOverlay();
+  requestAnimationFrame(frame);
+} else {
+  statusElement.textContent = '3D sahne açılamadı. Bağlantını ve tarayıcının WebGL desteğini kontrol edip sayfayı yenile.';
+}

@@ -115,7 +115,7 @@ export function createRun(levelNumber = 1) {
     grounded: false, wasGrounded: false, coyote: 0, jumpBuffer: 0, canCut: false,
     wallDir: 0, lastWallDir: 0, wallCoyote: 0, inputLock: 0,
     dashes: 1, dashTime: 0, dashBuffer: 0, dashDx: 0, dashDy: 0, freeze: 0,
-    standing: -1, deathTimer: 0, sinceSpawn: 0,
+    standing: -1, slideTick: 0, deathTimer: 0, sinceSpawn: 0,
     gems: level.gems.map(() => false), checkpoint: -1,
     crumbles: level.crumbles.map(() => ({ state: 'solid', timer: 0 })),
     orbs: level.orbs.map(() => 0),
@@ -318,7 +318,7 @@ export function tick(run, input, dt = STEP) {
     if (input.jump && Math.abs(run.vy) < FEEL.apexThreshold) gravity *= FEEL.apexGravityScale;
     const maxFall = input.down ? FEEL.fastFall : FEEL.maxFall;
     run.vy = Math.min(maxFall, run.vy + gravity * dt);
-    if (run.wallDir && dir === run.wallDir && run.vy > FEEL.wallSlide) { run.vy = FEEL.wallSlide; if (Math.random() < 0.25) emit(run, 'slide', { dir: run.wallDir }); }
+    if (run.wallDir && dir === run.wallDir && run.vy > FEEL.wallSlide) { run.vy = FEEL.wallSlide; run.slideTick = (run.slideTick + 1) % 4; if (run.slideTick === 0) emit(run, 'slide', { dir: run.wallDir }); }
 
     if (run.jumpBuffer > 0) {
       if (run.grounded || run.coyote > 0) jump(run, level);

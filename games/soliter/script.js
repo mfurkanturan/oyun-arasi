@@ -1,7 +1,7 @@
-import { SUITS, RANKS, DRAW_MODES, createGame, drawCards, moveCards, bestTarget, undo, canAutoComplete, autoStep, pickCards, suitOf, rankOf, isRed, cardName, elapsedMilliseconds, pauseGame, resumeGame, isValidGame } from './logic.js?v=202612231807';
-import { syncGameOnAccountChange } from '../../cloud-sync.js?v=202612231807';
-import { confirmDialog } from '../../game-dialog.js?v=202612231807';
-import { createStage } from '../../game-stage.js?v=202612231807';
+import { SUITS, RANKS, DRAW_MODES, createGame, drawCards, moveCards, bestTarget, undo, canAutoComplete, autoStep, pickCards, suitOf, rankOf, isRed, cardName, elapsedMilliseconds, pauseGame, resumeGame, isValidGame } from './logic.js?v=202612231945';
+import { syncGameOnAccountChange } from '../../cloud-sync.js?v=202612231945';
+import { confirmDialog } from '../../game-dialog.js?v=202612231945';
+import { createStage } from '../../game-stage.js?v=202612231945';
 
 // Sekme gizliyken süre işlemez: gizlendiği an dondurulur, dönünce kaldığı yerden sürer (telefon kilidi de dahil).
 let hiddenAt = null;

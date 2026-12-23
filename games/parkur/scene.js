@@ -1,6 +1,6 @@
 const THREE = window.THREE;
-import { COURSE, LANES, COURSE_LENGTH } from './logic.js?v=202612231807';
-import { smoothing } from '../../game-runtime.js?v=202612231807';
+import { COURSE, LANES, COURSE_LENGTH } from './logic.js?v=202612231945';
+import { smoothing } from '../../game-runtime.js?v=202612231945';
 
 export function createParkurScene(canvas) {
   if (!THREE) throw new Error('Three.js yüklenemedi.');

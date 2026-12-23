@@ -1,5 +1,5 @@
-import { adsConfig } from './ads-config.js?v=202612231807';
-import { resolveMode, permitsAds, safeDistance, onceAsync } from './ads-policy.js?v=202612231807';
+import { adsConfig } from './ads-config.js?v=202612231945';
+import { resolveMode, permitsAds, safeDistance, onceAsync } from './ads-policy.js?v=202612231945';
 
 export function initAds() {
   if (document.documentElement.dataset.adsInitialized) return;

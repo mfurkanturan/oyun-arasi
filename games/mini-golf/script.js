@@ -1,7 +1,7 @@
-import { createGame, start, pause, shoot, step, nextHole, aimFromDrag, turnAim, HOLES, BALL_RADIUS, HOLE_RADIUS, MAX_POWER } from './logic.js?v=202612231807';
-import { audio } from './audio.js?v=202612231807';
-import { createFixedStep, createRecords, isTyping, smoothing } from '../../game-runtime.js?v=202612231807';
-import { createStage } from '../../game-stage.js?v=202612231807';
+import { createGame, start, pause, shoot, step, nextHole, aimFromDrag, turnAim, HOLES, BALL_RADIUS, HOLE_RADIUS, MAX_POWER } from './logic.js?v=202612231945';
+import { audio } from './audio.js?v=202612231945';
+import { createFixedStep, createRecords, isTyping, smoothing } from '../../game-runtime.js?v=202612231945';
+import { createStage } from '../../game-stage.js?v=202612231945';
 
 const canvas = document.getElementById('board');
 const scoreEl = document.getElementById('score');

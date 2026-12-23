@@ -1,7 +1,7 @@
-import { WIDTH, HEIGHT, ROUND_SECONDS, MAX_LIVES, CORRECT_BONUS_SECONDS, WRONG_PENALTY_SECONDS, createGame, startGame, pauseGame, aimAt, fireDart, advance, labelOf, levelOf } from './logic.js?v=202612231807';
-import { syncGameOnAccountChange } from '../../cloud-sync.js?v=202612231807';
-import { createStage } from '../../game-stage.js?v=202612231807';
-import { smoothing } from '../../game-runtime.js?v=202612231807';
+import { WIDTH, HEIGHT, ROUND_SECONDS, MAX_LIVES, CORRECT_BONUS_SECONDS, WRONG_PENALTY_SECONDS, createGame, startGame, pauseGame, aimAt, fireDart, advance, labelOf, levelOf } from './logic.js?v=202612231945';
+import { syncGameOnAccountChange } from '../../cloud-sync.js?v=202612231945';
+import { createStage } from '../../game-stage.js?v=202612231945';
+import { smoothing } from '../../game-runtime.js?v=202612231945';
 
 const KEY = 'oyunarasi-balon-patlat-v1';
 const SOUND_KEY = 'oyunarasi-balon-patlat-ses';

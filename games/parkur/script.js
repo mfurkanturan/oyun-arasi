@@ -81,7 +81,9 @@ const keyActions = {
 };
 window.addEventListener('keydown', event => {
   if (isTyping(event) || event.ctrlKey || event.metaKey || event.altKey) return;
-  if (event.code === 'KeyP' || (event.code === 'Escape' && game.status !== 'over')) { event.preventDefault(); togglePause(); return; }
+  if (event.code === 'KeyP' || (event.code === 'Escape' && game.status !== 'over')) { event.preventDefault(); if (!event.repeat) togglePause(); return; }
+  // Kart açıkken Boşluk ve oklar karttaki düğmelere aittir.
+  if (stage.visible) return;
   const action = keyActions[event.code];
   if (action) { event.preventDefault(); if (!event.repeat || action === 'left' || action === 'right') performAction(action); }
 });
@@ -105,6 +107,8 @@ canvas.addEventListener('pointerup', event => {
   if (Math.abs(dx) > Math.abs(dy)) performAction(dx < 0 ? 'left' : 'right');
   else performAction(dy < 0 ? 'jump' : 'slide');
 });
+
+canvas.addEventListener('pointercancel', () => { swipeStart = null; });
 
 function togglePause() {
   if (game.status === 'running') {
@@ -138,11 +142,13 @@ window.addEventListener('game:fullscreenfit', resizeScene);
 let lastTime = performance.now();
 const physics = createFixedStep();
 let ended = false;
+let sceneTime = 0;
 function animate(now) {
   requestAnimationFrame(animate);
   const dt = Math.min((now - lastTime) / 1000, 0.05);
   lastTime = now;
   if (game.status === 'running') {
+    sceneTime += dt;
     const previousCoins = game.coins;
     physics.advance(dt, seconds => { game = step(game, seconds); });
     if (game.coins > previousCoins) audio.playCoin();
@@ -162,11 +168,13 @@ function animate(now) {
       });
     }
   } else if (game.status === 'ready') ended = false;
-  sceneView?.update(game, dt, now / 1000);
-  sceneView?.render();
+  sceneView.update(game, dt, sceneTime);
+  sceneView.render();
 }
 
 
-updateButtons();
-requestAnimationFrame(animate);
-stage.showStart?.();
+if (sceneView) {
+  updateButtons();
+  requestAnimationFrame(animate);
+  stage.showStart();
+}

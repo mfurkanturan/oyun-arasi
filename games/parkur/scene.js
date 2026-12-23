@@ -1,5 +1,6 @@
 const THREE = window.THREE;
 import { COURSE, LANES, COURSE_LENGTH } from './logic.js?v=202612231807';
+import { smoothing } from '../../game-runtime.js?v=202612231807';
 
 export function createParkurScene(canvas) {
   if (!THREE) throw new Error('Three.js yüklenemedi.');
@@ -93,11 +94,11 @@ export function createParkurScene(canvas) {
   for(const h of COURSE) buildHazard(h);
   function resize(){const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return;camera.aspect=r.width/r.height;camera.updateProjectionMatrix();renderer.setSize(r.width,r.height,false);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.7));}
   function update(game,dt,time){
-    player.position.set(game.x,game.y,game.distance);player.rotation.z+=(Math.max(-.14,Math.min(.14,(LANES[game.lane]-game.x)*-.045))-player.rotation.z)*Math.min(1,dt*8);
+    player.position.set(game.x,game.y,game.distance);player.rotation.z+=(Math.max(-.14,Math.min(.14,(LANES[game.lane]-game.x)*-.045))-player.rotation.z)*smoothing(8/60,dt);
     body.scale.y=game.sliding>0?.62:1; body.rotation.x=game.jumping?-.12:0;
     const run=Math.sin(time*12); for(let i=0;i<limbs.length;i++)limbs[i].rotation.x=game.jumping?(i%2?-.55:.55):game.sliding>0?0:run*(i%2?-.65:.65);
     shadow.position.set(game.x,.11,game.distance);shadow.scale.setScalar(Math.max(.55,1-game.y*.12));
-    camera.position.x+=(game.x*.3-camera.position.x)*Math.min(1,dt*2.4);camera.position.z=game.distance-13;camera.position.y=7.2+game.y*.12;camera.lookAt(game.x*.12,1.6+game.y*.15,game.distance+12);
+    camera.position.x+=(game.x*.3-camera.position.x)*smoothing(2.4/60,dt);camera.position.z=game.distance-13;camera.position.y=7.2+game.y*.12;camera.lookAt(game.x*.12,1.6+game.y*.15,game.distance+12);
     backdrop.position.set(0,-2,game.distance+175);sky.position.set(game.x,48,game.distance+190);
     for(const h of COURSE){const mesh=hazardMeshes.get(h.z);mesh.position.set(LANES[h.lane],0,h.z);}
     for(const [id,coin] of coins.entries()){coin.mesh.position.set(LANES[coin.lane],1.55,coin.z);coin.mesh.rotation.y=time*1.8;coin.mesh.visible=coin.z>game.distance-3&&!game.coinIds.includes(id);}

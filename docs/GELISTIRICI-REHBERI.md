@@ -16,6 +16,7 @@ Mini oyunları tek bir yerde toplayan, statik olarak GitHub Pages'te yayımlanan
 - `game-fit.js`: tahtayı masaüstünde sayfaya, tam ekranda ekrana sığdırır. `game-fullscreen.js`: tam ekran düğmesi, tuşları, geri tuşu ve ekranın açık kalması. `game-related.js`: oyun kartı ve öneriler.
 - `game-shell.css`: oyunların vurgu renkleri ve içlerinde kullandıkları küçük parçalar.
 - `assets/landing/`: ana sayfadaki hero, kart ve oyun kapağı görselleri.
+- `assets/covers/`: oyun kapakları. Kare, köşelere kadar dolu ve oyunun adı üstünde yazılıdır. `node scripts/build-covers.mjs <görsel> <ad>` ile eklenir; değişen kapak yeni adla (`-v2`) girer.
 - `play-page.css`: oyun sayfası düzeni. Masaüstünde üstte oyun ve yanında öneriler, altta nasıl oynanır, kontroller ve hedef; telefonda aynı sırayla tek sütun. Panel zemini oyunun `--frame` rengidir; üstündeki beyaz ve sarı yazı okunacak kadar koyu olmalıdır (`tests/page-layout.test.mjs`).
 - `games/2048/`: 2048 oyununun arayüzü, kuralları ve cihaz/bulut kayıtları.
 - `games/sudoku/`: Kolay, Orta ve Zor seviyeli, her seferinde tek çözümlü yeni bulmaca üreten Sudoku; not modu, geri alma, ipucu ve seviye rekorları.

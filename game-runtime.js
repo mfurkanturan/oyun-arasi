@@ -1,6 +1,6 @@
 // Oyun sayfalarının ortak çalışma yardımcıları: sabit adımlı döngü, ekran yönü, klavye koruması, azaltılmış
 // hareket tercihi ve rekor kaydı (cihaz + bulut). Oyun kuralları burada durmaz; onlar logic.js dosyalarındadır.
-import { syncGameOnAccountChange } from './cloud-sync.js?v=202612231945';
+import { syncGameOnAccountChange } from './cloud-sync.js?v=202612232011';
 
 // 3B oyunlarda kamera +Z yönüne bakar; bu bakışta ekranın sağı dünyanın −X yönüdür.
 // Oyuncudan gelen her sağ/sol girdisi dünyaya bu çarpanla çevrilir.

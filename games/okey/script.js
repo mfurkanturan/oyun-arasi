@@ -1,7 +1,7 @@
-import { createRound, nextRound, drawFromWall, drawDiscard, discardTile, botTurn, canFinish, sortHand, bestArrangement, isValidRound, canClaimIndicator, declareIndicator, moveOnRack } from './logic.js?v=202612231945';
-import { createAudio } from './audio.js?v=202612231945';
-import { syncGameOnAccountChange } from '../../cloud-sync.js?v=202612231945';
-import { createFlow, botDelay, bindChoices } from '../../game-flow.js?v=202612231945';
+import { createRound, nextRound, drawFromWall, drawDiscard, discardTile, botTurn, canFinish, sortHand, bestArrangement, isValidRound, canClaimIndicator, declareIndicator, moveOnRack } from './logic.js?v=202612232011';
+import { createAudio } from './audio.js?v=202612232011';
+import { syncGameOnAccountChange } from '../../cloud-sync.js?v=202612232011';
+import { createFlow, botDelay, bindChoices } from '../../game-flow.js?v=202612232011';
 
 const KEY = 'oyunarasi-okey-v1';
 const LEVEL_NAMES = { easy: 'Kolay', medium: 'Orta', hard: 'Zor' };

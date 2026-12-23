@@ -1,8 +1,8 @@
-import { PUZZLES } from './puzzles.js?v=202612231945';
-import { createGame, submitWord, giveHint, isValidGame, dailyPuzzle, dateKey, prepareDictionary, revealSolution, orderForSeries, applyDailyStreak, streakForDisplay } from './logic.js?v=202612231945';
-import { syncGameOnAccountChange } from '../../cloud-sync.js?v=202612231945';
-import { createFlow, createStage } from '../../game-stage.js?v=202612231945';
-import { confirmDialog } from '../../game-dialog.js?v=202612231945';
+import { PUZZLES } from './puzzles.js?v=202612232011';
+import { createGame, submitWord, giveHint, isValidGame, dailyPuzzle, dateKey, prepareDictionary, revealSolution, orderForSeries, applyDailyStreak, streakForDisplay } from './logic.js?v=202612232011';
+import { syncGameOnAccountChange } from '../../cloud-sync.js?v=202612232011';
+import { createFlow, createStage } from '../../game-stage.js?v=202612232011';
+import { confirmDialog } from '../../game-dialog.js?v=202612232011';
 
 const $ = selector => document.querySelector(selector);
 // Ortak sahne şablonu (game-stage.js): menü, merdivenin üstünde açılan katmandır; sonuç da aynı kart katmanıdır.

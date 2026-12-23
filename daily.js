@@ -1,7 +1,7 @@
 // Günlük bulmacaların bugünkü durumu ve serileri. Ana sayfadaki "Bugün" kartı ve Profilim sayfası kullanır.
 // Kayıtlar oyunların kendi yerel kaydından okunur; seri hesabı da oyunların kendi kurallarıyla yapılır.
-import * as harfle from './games/harfane/logic.js?v=202612231945';
-import * as ladder from './games/kelime-merdiveni/logic.js?v=202612231945';
+import * as harfle from './games/harfane/logic.js?v=202612232011';
+import * as ladder from './games/kelime-merdiveni/logic.js?v=202612232011';
 
 const DAILY = {
   harfane(read, now) {

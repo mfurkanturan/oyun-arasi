@@ -35,7 +35,7 @@ const server = http.createServer((req, res) => {
   let filePath = path.join(rootDir, decodedPath);
 
   // Security check: directory traversal
-  if (!filePath.startsWith(rootDir)) {
+  if (filePath !== rootDir && !filePath.startsWith(rootDir + path.sep)) {
     res.statusCode = 403;
     return res.end('Forbidden');
   }

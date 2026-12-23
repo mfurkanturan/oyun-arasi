@@ -169,10 +169,101 @@ document.querySelector('[data-show-all]').addEventListener('click', event => {
   document.querySelector('#tum-oyunlar').scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 
-searchInput.addEventListener('input', updateCatalog);
+// Canlı arama açılır kartı (Instant Search Popover)
+let popover = null;
+function getSearchPopover() {
+  if (popover) return popover;
+  popover = document.createElement('div');
+  popover.className = 'search-popover';
+  popover.setAttribute('role', 'listbox');
+  popover.hidden = true;
+  searchInput.form?.append(popover);
+  return popover;
+}
+
+function updateSearchPopover() {
+  const query = searchInput.value.trim().toLocaleLowerCase('tr-TR');
+  const box = getSearchPopover();
+  if (!query) {
+    box.hidden = true;
+    box.innerHTML = '';
+    return;
+  }
+
+  const allGames = window.OYUN_ARASI_GAMES || [];
+  const matches = allGames.filter(g => {
+    const text = `${g.title} ${g.tagline || ''} ${g.search || ''}`.toLocaleLowerCase('tr-TR');
+    return text.includes(query);
+  }).slice(0, 4);
+
+  if (matches.length === 0) {
+    box.innerHTML = '<div class="search-popover-empty">Eşleşen oyun bulunamadı</div>';
+    box.hidden = false;
+    return;
+  }
+
+  box.innerHTML = '';
+  matches.forEach((game, idx) => {
+    const item = document.createElement('a');
+    item.className = 'search-popover-item';
+    item.href = game.href;
+    item.setAttribute('role', 'option');
+    if (idx === 0) item.classList.add('active');
+
+    const thumb = document.createElement('img');
+    thumb.className = 'search-popover-thumb';
+    thumb.src = game.image || 'favicon.svg';
+    thumb.alt = '';
+
+    const meta = document.createElement('div');
+    meta.className = 'search-popover-meta';
+    
+    const title = document.createElement('span');
+    title.className = 'search-popover-title';
+    title.textContent = game.title;
+
+    const tag = document.createElement('span');
+    tag.className = 'search-popover-tagline';
+    tag.textContent = game.tagline || 'Hemen Oyna';
+
+    meta.append(title, tag);
+
+    const arrow = document.createElement('span');
+    arrow.className = 'search-popover-arrow';
+    arrow.textContent = '→';
+
+    item.append(thumb, meta, arrow);
+    box.append(item);
+  });
+
+  box.hidden = false;
+}
+
+searchInput.addEventListener('input', () => {
+  updateSearchPopover();
+  updateCatalog();
+});
+
+document.addEventListener('click', (e) => {
+  if (!searchInput.form?.contains(e.target) && popover) {
+    popover.hidden = true;
+  }
+});
+
+searchInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && popover) {
+    popover.hidden = true;
+  }
+});
+
 // Başlıktaki arama bir form (oyun sayfalarında buraya ?q= ile gelir); açılış sayfasında Enter sayfayı yenilemesin, sonuçlara gitsin.
 searchInput.form?.addEventListener('submit', event => {
   event.preventDefault();
+  const active = popover?.querySelector('.search-popover-item.active');
+  if (active && !popover.hidden) {
+    window.location.href = active.href;
+    return;
+  }
   updateCatalog();
   document.querySelector('#tum-oyunlar').scrollIntoView({ behavior: 'smooth', block: 'start' });
 });

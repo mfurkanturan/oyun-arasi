@@ -24,18 +24,19 @@
 
 | Kategori | Oyunlar |
 |---|---|
-| **Bulmaca** | 2048 · Sudoku (3 seviye, tek çözümlü) · Şekil Birleştir · Kelime Avı · Kelime Merdiveni · Harfle · Mayın Tarlası · Hafıza Kartları · Blok Düşür |
-| **Klasik & kart** | Okey (botlara karşı) · Pişti · Solitaire (Klondike) · Mahjong · Tavla · Dört Taş · XOX |
-| **Aksiyon** | Araba Yarışı · Balon Patlat · Zıpkın: Volkana Yolculuk (24 bölümlük platform oyunu) |
-| **3D** | 3D Parkur · 3D Uzay Avcısı · 3D Denge Topu · 3D Mini Golf · 3D Blok Kırıcı |
+| **Kelime** | Harfle (günlük) · Kelime Merdiveni (günlük) · Kelime Avı |
+| **Bulmaca** | 2048 · Sudoku (3 seviye, tek çözümlü) · Blok Düşür · Mahjong · Şekil Birleştir · Hafıza Kartları · Mayın Tarlası · Balon Patlat |
+| **Masa ve kart** | Okey (botlara karşı) · Pişti · Tavla · Solitaire (Klondike) · Dört Taş · XOX |
+| **Aksiyon** | Zıpkın: Volkana Yolculuk (24 bölümlük platform oyunu) · Araba Yarışı · 3D Parkur · 3D Uzay Avcısı · 3D Denge Topu · 3D Mini Golf · 3D Blok Kırıcı |
 
 ## ✨ Öne çıkanlar
 
 - **Kurulumsuz:** Tarayıcıda açılır, masaüstü ve telefonda çalışır; tam ekran desteği tüm oyunlarda ortaktır.
 - **Kayıtlar korunur:** Skorlar ve oyun durumu cihazda tutulur; giriş yapılırsa `users/{uid}/games/{gameId}` altında eşitlenir. Firebase yüklenemese bile oyun açılır.
-- **Rekorlarım sayfası:** Her oyunun en iyi sonucu tek ekranda.
-- **Favoriler ve son oynananlar:** Ana sayfada kişisel karusel ve filtreler.
-- **Ortak oyun kabuğu:** Başlık, panel, tam ekran, onay diyalogları ve öneri kartları her oyunda aynı şablonla gelir.
+- **Ana sayfa:** Günün bulmacaları, kaldığın oyun ve arkadaşla oynananlar üstte; bütün oyunlar hemen altında, kategorileriyle.
+- **Ekrana sığan oyunlar:** Oyun alanı masaüstünde sayfaya, tam ekranda ekrana kendiliğinden sığar.
+- **Profilim sayfası:** Günlük seriler, favoriler, son oynananlar ve rekorlar tek yerde.
+- **Ortak oyun kabuğu:** Başlık, panel, tam ekran, onay kartları ve öneriler her oyunda aynıdır.
 - **Test edilmiş mantık:** Oyun kuralları `logic.js` dosyalarında ayrıdır ve Node test koşucusuyla doğrulanır; Firestore güvenlik kuralları emülatörde test edilir.
 
 ## 🚀 Yerelde çalıştırma
@@ -62,13 +63,14 @@ npm test             # Firestore kural testleri + tüm oyun testleri
 ## 📁 Yapı
 
 ```
+tokens.css                        Tasarım seti: renk, yazı ve ölçüler
 index.html, home.js, catalog.js   Ana sayfa ve oyun kataloğu
 games/<oyun>/                     Her oyunun kendi klasörü (arayüz, logic.js, testler)
-game-shell.js / play-page.css     Oyun sayfalarının ortak kabuğu
+game-*.js / play-page.css         Oyun sayfalarının ortak kabuğu, sığdırma ve tam ekran
 firebase-client.js, account.js    Hesap ve bulut eşitleme
 firestore.rules                   Erişim kuralları (main'e gelince Actions ile yayımlanır)
-rekorlarim/                       Rekorlarım sayfası
+rekorlarim/                       Profilim sayfası (rekorlar, favoriler, seriler)
 CLAUDE.md                         Proje kuralları (npm run check denetler)
 ```
 
-Yeni oyun ekleme, önbellek sürümü (`npm run bump`), tam ekran ve dağıtım ayrıntıları için: **[Geliştirici Rehberi](docs/GELISTIRICI-REHBERI.md)** · Firebase kurulumu için: [FIREBASE_SETUP.md](FIREBASE_SETUP.md).
+Yeni oyun ekleme, ortak sayfa parçaları (`npm run pages`), önbellek sürümü (`npm run bump`), tam ekran ve dağıtım ayrıntıları için: **[Geliştirici Rehberi](docs/GELISTIRICI-REHBERI.md)** · Firebase kurulumu için: [FIREBASE_SETUP.md](FIREBASE_SETUP.md).

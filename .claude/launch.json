@@ -1,0 +1,23 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "site",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4173"
+      ],
+      "port": 4173
+    },
+    {
+      "name": "site-node",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "scripts/server.mjs"
+      ],
+      "port": 3000
+    }
+  ]
+}

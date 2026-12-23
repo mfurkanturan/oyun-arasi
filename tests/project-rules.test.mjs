@@ -199,3 +199,9 @@ test('12: Okey çift tıklamayı yeniden çizilen taş öğesine değil taşın 
   assert.doesNotMatch(script, /addEventListener\('dblclick'/);
   assert.match(script.match(/function tapTile\([\s\S]*?\n\}/)[0], /lastTap\.tileId === tileId/);
 });
+
+test('12: hesap penceresinde hata mesajı yazılanları silmiyor', () => {
+  const caught = [...read('account.js').matchAll(/catch \(\w+\) \{[\s\S]*?\n\s*\}/g)].map(match => match[0]).filter(body => body.includes('submit.disabled = false'));
+  assert.equal(caught.length, 3);
+  assert.deepEqual(caught.filter(body => !body.includes('showError(') || body.includes('renderDialog(')), []);
+});

@@ -131,22 +131,36 @@ async function touchProfile(user) {
   }, { merge: true });
 }
 
+// Firestore yazmaları internet yokken hiç sonuçlanmaz; kullanıcıyı bekleten her yerde süre sınırı konur.
+const NETWORK_WAIT_MS = 4000;
+const withinLimit = promise => Promise.race([promise, new Promise(resolve => { window.setTimeout(resolve, NETWORK_WAIT_MS); })]);
+// Hesap açıldıktan sonra profilin yazılamaması girişi başarısız saymaz; profil sonraki kayıtta tamamlanır.
+const saveProfileQuietly = user => withinLimit(saveProfile(user).catch(() => {}));
+
 export async function signUp(email, password, displayName) {
   const result = await createUserWithEmailAndPassword(auth, email, password);
-  if (displayName) await updateProfile(result.user, { displayName });
-  await saveProfile(result.user);
+  if (displayName) {
+    await updateProfile(result.user, { displayName }).catch(() => {});
+    // Giriş dinleyicisi profili ad belli olmadan yazmış olabilir; o yazma bitince ad ile yeniden yazılır.
+    const early = profileTouches.get(result.user.uid);
+    if (early) {
+      await withinLimit(early.catch(() => {}));
+      profileTouches.delete(result.user.uid);
+    }
+  }
+  await saveProfileQuietly(result.user);
   sendEmailVerification(result.user).catch(() => {});
   return result.user;
 }
 
 export async function signIn(email, password) {
   const result = await signInWithEmailAndPassword(auth, email, password);
-  await saveProfile(result.user);
+  await saveProfileQuietly(result.user);
   return result;
 }
 
 export async function signOutUser() {
-  await flushAllSyncs();
+  await withinLimit(flushAllSyncs());
   const uid = auth.currentUser?.uid;
   await signOut(auth);
   // Aynı sayfada tekrar giriş yapılırsa profil taze okunsun.
@@ -395,7 +409,7 @@ export function syncGameOnAccountChange(gameId, options) {
   }
 
   const unsubscribe = listenToAuth(async nextUser => {
-    if (user && pendingState) await flush();
+    if (user && pendingState) await withinLimit(flush());
     user = nextUser;
     generation += 1;
     const current = generation;

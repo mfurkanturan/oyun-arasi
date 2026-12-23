@@ -91,6 +91,10 @@ test('15: Araba molaya geçince bütün girdileri ve motor sesini bırakıyor', 
   assert.match(pause, /updateAudioFrame\(0, 0, false, false, false\)/);
 });
 
+test('16: yumuşatma kare süresiyle doğrudan çarpılmıyor', () => {
+  assert.deepEqual(failing(games.map(game => `games/${game}/script.js`), path => !/Math\.min\(1, (elapsed|dt|delta) \*/.test(read(path))), []);
+});
+
 test('16: yeni 3B oyunlar sabit adımla ilerliyor', () => {
   const physics = games.filter(game => read(`games/${game}/index.html`).includes('vendor/three.min.js') && game !== 'araba');
   assert.ok(physics.length >= 5);

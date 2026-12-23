@@ -1,6 +1,5 @@
-// Rekorlarım: her oyunun en iyi sonuçları. Bu cihazdaki kayıtlar okunur; giriş yapılmışsa
-// profildeki (tüm cihazlardan birleşik) istatistiklerle birleştirilir, en iyi değer gösterilir.
-import { loadFirebaseClient } from '../cloud-sync.js?v=202612231807';
+// Her oyunun en iyi sonuçları. Bu cihazdaki kayıtlar okunur; giriş yapılmışsa profildeki (tüm cihazlardan
+// birleşik) istatistiklerle birleştirilir ve en iyi değer alınır. Sayfayı profile.js çizer.
 
 const read = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
 const byLevel = records => ({
@@ -108,6 +107,9 @@ function best(a, b, key = '') {
 
 const pick = (object, path) => path.split('.').reduce((value, part) => value?.[part], object);
 const meaningful = value => Number.isFinite(value) && value > 0;
+// Hiç oynamamış birinde de 1 olan alanlar: tek başına "rekor var" saydırmaz.
+const STARTS_AT_ONE = new Set(['bestWave', 'furthestLevel']);
+const isRecord = row => meaningful(row.value) && !(STARTS_AT_ONE.has(row.path) && row.value === 1);
 
 function statsFor(id, profileStats) {
   const merged = best(LOCAL[id]?.() || {}, profileStats?.[id] || {});
@@ -118,55 +120,12 @@ function statsFor(id, profileStats) {
   return merged;
 }
 
-function render(profileStats, signedIn) {
-  const list = document.querySelector('#records-list');
-  const games = (window.OYUN_ARASI_GAMES || []).filter(game => !game.soon);
-  let played = 0;
-  list.replaceChildren(...games.map(game => {
-    const stats = statsFor(game.id, profileStats);
-    const rows = (FIELDS[game.id] || []).map(([label, path, format]) => ({ label, format, value: pick(stats, path) }));
-    const hasAny = rows.some(row => meaningful(row.value));
-    if (hasAny) played += 1;
-
-    const item = document.createElement('li');
-    item.className = `record-card${hasAny ? '' : ' is-empty'}`;
-    const link = document.createElement('a');
-    link.className = 'record-game';
-    link.href = `../${game.href}`;
-    if (game.image) link.append(Object.assign(document.createElement('img'), { src: `../${game.image}`, alt: '', loading: 'lazy' }));
-    link.append(Object.assign(document.createElement('strong'), { textContent: game.title }));
-    item.append(link);
-
-    if (hasAny) {
-      const values = document.createElement('dl');
-      for (const row of rows) {
-        const wrap = document.createElement('div');
-        wrap.append(
-          Object.assign(document.createElement('dt'), { textContent: row.label }),
-          Object.assign(document.createElement('dd'), { textContent: meaningful(row.value) ? row.format(row.value) : '—' })
-        );
-        values.append(wrap);
-      }
-      item.append(values);
-    } else {
-      const empty = document.createElement('a');
-      empty.className = 'record-empty';
-      empty.href = `../${game.href}`;
-      empty.textContent = 'Henüz oynamadın · Oyna →';
-      item.append(empty);
-    }
-    return item;
-  }));
-  document.querySelector('#records-summary').textContent = signedIn
-    ? `${played} oyunda rekorun var. Hesabındaki tüm cihazların en iyi sonuçları gösteriliyor.`
-    : `${played} oyunda rekorun var. Giriş yaparsan diğer cihazlarındaki rekorlar da burada birleşir.`;
+// Bir oyunun rekor satırları: { rows: [{ label, text }], hasAny }.
+export function recordsFor(id, profileStats = null) {
+  const stats = statsFor(id, profileStats);
+  const rows = (FIELDS[id] || []).map(([label, path, format]) => ({ label, path, format, value: pick(stats, path) }));
+  return {
+    hasAny: rows.some(isRecord),
+    rows: rows.map(({ label, format, value }) => ({ label, text: meaningful(value) ? format(value) : '—' }))
+  };
 }
-
-render(null, false);
-loadFirebaseClient()
-  .then(({ platformFirebase }) => platformFirebase.onAuthStateChanged(async user => {
-    if (!user) { render(null, false); return; }
-    try { render((await platformFirebase.loadProfile(user))?.gameStats || null, true); }
-    catch { render(null, false); }
-  }))
-  .catch(() => {});

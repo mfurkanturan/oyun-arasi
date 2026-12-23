@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createFixedStep, isTyping, mergeBest, smoothing } from '../game-runtime.js';
+import { createFixedStep, isTyping, mergeBest, smoothing, createShared } from '../game-runtime.js';
 
 test('sabit adım: aynı süre her kare hızında aynı sayıda adım atar', () => {
   const run = fps => {
@@ -36,4 +36,13 @@ test('rekor birleştirme alan başına iyi olanı seçer, bozuk değeri atlar', 
   assert.deepEqual(mergeBest({ bestStrokes: null }, { bestStrokes: 14 }, { bestStrokes: 11 }, ['bestStrokes']), { bestStrokes: 11 });
   assert.deepEqual(mergeBest({ bestStrokes: null }, null, undefined, ['bestStrokes']), { bestStrokes: null });
   assert.deepEqual(mergeBest({ bestScore: 0 }, { bestScore: 'bozuk' }, { bestScore: NaN }), { bestScore: 0 });
+});
+
+test('createShared aynı parçayı bir kez üretir', () => {
+  const share = createShared();
+  let made = 0;
+  const make = () => ({ id: made += 1 });
+  assert.equal(share('lazer', make), share('lazer', make));
+  assert.notEqual(share('engel', make), share('lazer', make));
+  assert.equal(made, 2);
 });

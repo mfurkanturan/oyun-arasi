@@ -33,6 +33,16 @@ export function isTyping(event) {
 
 export const prefersReducedMotion = () => Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
+// 3B oyunlarda aynı görünen parçalar (lazer, engel, top) tek geometri ve malzemeyi paylaşır. Her parça kendi
+// kopyasını üretseydi sahneden çıkarmak yetmez, ekran kartı belleği oyun boyunca dolardı.
+export function createShared() {
+  const made = new Map();
+  return (key, make) => {
+    if (!made.has(key)) made.set(key, make());
+    return made.get(key);
+  };
+}
+
 const finite = value => typeof value === 'number' && Number.isFinite(value);
 
 // İki rekor kaydının her alanda iyi olanını seçer. Bozuk ya da eksik alan yok sayılır.

@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="../../game-shell.css?v=mantik31" />
     <link rel="stylesheet" href="../../play-page.css?v=mantik31" />
     <link rel="stylesheet" href="styles.css?v=mantik31" />
+    <script src="../../assets/vendor/three.min.js?v=mantik31"></script>
     <script type="module" src="../../account.js?v=mantik31"></script>
     <script type="module" src="script.js?v=mantik31"></script>
     <script defer src="../../catalog.js?v=mantik31"></script>
@@ -51,16 +52,19 @@
             <svg class="how-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
           </summary>
           <ol class="how-steps">
-            <li>←/→ tuşlarıyla, ekranın sağına ya da soluna dokunarak şerit değiştir.</li>
-            <li>Önündeki arabalara çarpmadan ilerle, sarı jetonları topla.</li>
-            <li>Yol uzadıkça hızlanırsın; her metre ve her jeton puan getirir.</li>
+            <li><strong>A / D</strong> veya <strong>← / →</strong> ile direksiyon kır, virajlara yat.</li>
+            <li><strong>W / ↑</strong> ile gaza yüklen, <strong>S / ↓</strong> ile sert fren yap.</li>
+            <li>Arabaların yanından sıyırıp <strong>MAKAS</strong> at, kombo yap ve <strong>Boşluk</strong> ile Nitro bas!</li>
           </ol>
         </details>
 
         <section class="shortcuts" id="board-help" aria-label="Klavye kısayolları">
           <h2>Klavye kısayolları</h2>
           <div class="shortcut-keys">
-            <div class="key-note"><kbd>←</kbd><span>Sol şerit</span></div><div class="key-note"><kbd>→</kbd><span>Sağ şerit</span></div><div class="key-note"><kbd class="k-wide">Boşluk</kbd><span>Başla / duraklat</span></div>
+            <div class="key-note"><kbd>W / ↑</kbd><span>Gaz</span></div>
+            <div class="key-note"><kbd>S / ↓</kbd><span>Fren</span></div>
+            <div class="key-note"><kbd>A / D</kbd><span>Direksiyon</span></div>
+            <div class="key-note"><kbd class="k-wide">Boşluk</kbd><span>Nitro / Başla</span></div>
           </div>
           <p class="save-state" id="save-state">Oyun bu cihazda saklanır.</p>
         </section>
@@ -73,7 +77,8 @@
             </div>
             <div class="actions">
               <button class="play-button play-new" id="new-game" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5" /></svg>Yeni oyun</button>
-              <button class="play-button play-undo" id="pause-button" type="button" aria-keyshortcuts="Space"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" /></svg><span>Başla</span></button>
+              <button class="play-button play-undo" id="sound-button" type="button" aria-label="Sesi aç/kapat"><svg class="sound-icon sound-icon-on" viewBox="0 0 24 24" aria-hidden="true" width="18" height="18"><path d="M11 5L6 9H2v6h4l5 4V5z M15.5 8.5a5 5 0 0 1 0 7 M19 5a9.5 9.5 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="sound-icon sound-icon-off hidden" viewBox="0 0 24 24" aria-hidden="true" width="18" height="18"><path d="M11 5L6 9H2v6h4l5 4V5z M22 9l-6 6 M16 9l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sound-text">Ses</span></button>
+              <button class="play-button play-undo" id="pause-button" type="button" aria-keyshortcuts="P"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" /></svg><span>Başla</span></button>
             </div>
           </div>
           <div class="board-frame">

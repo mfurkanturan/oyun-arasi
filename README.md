@@ -31,6 +31,7 @@ Mini oyunları tek bir yerde toplayan, statik olarak GitHub Pages'te yayımlanan
 - `games/mayin-tarlasi/`: Üç zorluk seviyeli Mayın Tarlası ve oyun/rekor kaydı.
 - `game-runtime.js`: oyunların ortak çalışma yardımcıları (sabit adımlı döngü, ekran yönü, klavye koruması, az hareket tercihi, rekor kaydı).
 - `game-stage.js`: başlangıç, mola ve sonuç kartlarının ortak sahnesi.
+- `assets/vendor/`: hazır kütüphanelerin tek kopyası (Three.js).
 - `firebase-client.js`, `account.js`, `account.css`: ortak hesap, Firebase bağlantısı ve oyun ilerlemesi eşitlemesi.
 - `library.js`: favoriler ve son oynanan oyunlar (cihazda; girişliyse profildeki `library` alanıyla eşitlenir). Oyun sayfalarında ♥ düğmesi ve son oynanan kaydı `game-shell.js`'te, ana sayfadaki Favorilerim / Son Oynananlar filtreleri ve kişisel karusel `home.js`'tedir.
 - `rekorlarim/`: Rekorlarım sayfası; her oyunun cihazdaki ve (girişliyse) hesaptaki en iyi sonuçlarını birleştirerek gösterir.

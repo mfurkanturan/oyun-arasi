@@ -62,10 +62,6 @@ function tileView(tile, { selected = false, fresh = false, onClick } = {}) {
     : `<span class="num">${face.number}</span><i class="pip"></i>`;
   if (onClick) {
     node.addEventListener('click', onClick);
-    node.addEventListener('dblclick', event => {
-      event.preventDefault();
-      if (canDiscard()) discardAction(tile.id);
-    });
   }
   return node;
 }
@@ -295,7 +291,7 @@ function renderRack() {
       slot.append(tileView(tile, {
         selected: tile.id === selectedTile,
         fresh: tile.id === newTileId,
-        onClick: event => { if (!suppressClick) toggleSelect(tile.id, event); }
+        onClick: event => { if (!suppressClick) tapTile(tile.id, event); }
       }));
     }
     slots.push(slot);
@@ -389,6 +385,17 @@ function render() {
 function refresh() { render(); }
 
 // ---- Oyuncu hamleleri -----------------------------------------------------------------------
+
+// Çift tıklama taşın kimliğine göre sayılır: ilk tıklama ıstakayı yeniden çizdiği için tarayıcının çift tıklama
+// olayı silinmiş bir öğeye gidebilir. Klavyeden gelen tıklama (detail 0) sayılmaz.
+const DOUBLE_TAP_MS = 400;
+let lastTap = { tileId: null, time: 0 };
+function tapTile(tileId, event) {
+  const isDouble = event.detail > 0 && lastTap.tileId === tileId && event.timeStamp - lastTap.time < DOUBLE_TAP_MS;
+  lastTap = isDouble || !event.detail ? { tileId: null, time: 0 } : { tileId, time: event.timeStamp };
+  if (isDouble && canDiscard()) discardAction(tileId);
+  else toggleSelect(tileId);
+}
 
 function toggleSelect(tileId) {
   if (!canDiscard()) return;

@@ -167,3 +167,9 @@ test('34: araç çıktıları ve kişisel ayarlar git dışında', () => {
   const ignored = read('.gitignore').split(/\r?\n/);
   assert.deepEqual(['node_modules/', '.playwright-mcp/', '.codex-remote-attachments/', '.claude/settings.local.json'].filter(entry => !ignored.includes(entry)), []);
 });
+
+test('12: Okey çift tıklamayı yeniden çizilen taş öğesine değil taşın kimliğine bağlıyor', () => {
+  const script = read('games/okey/script.js');
+  assert.doesNotMatch(script, /addEventListener\('dblclick'/);
+  assert.match(script.match(/function tapTile\([\s\S]*?\n\}/)[0], /lastTap\.tileId === tileId/);
+});

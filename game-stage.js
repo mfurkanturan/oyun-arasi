@@ -123,7 +123,6 @@ export function createStage({
       layer.classList.add('is-offstage');
       layer.inert = true;
       setStageInert(false);
-      frame.querySelector('#pause-button')?.focus({ preventScroll: true });
     },
     // "Tahtaya bak": kart kapanır, köşedeki düğmeyle geri açılır.
     dismiss() {

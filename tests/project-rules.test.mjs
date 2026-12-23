@@ -70,7 +70,7 @@ test('15: tuşu basılı tutulan oyunlar odak kaybında tuşları bırakıyor', 
 
 test('18: katalog ve ana sayfa başka oyunların markasını kullanmıyor', () => {
   const brands = /wordle|connect four|subway|temple|star fox|arkanoid|breakout|\bslope\b|candy crush|(search[:=] ?['"][^'"]*)tetris/i;
-  assert.deepEqual(failing(['catalog.js', 'index.html', 'README.md'], path => !brands.test(read(path))), []);
+  assert.deepEqual(failing(['catalog.js', 'index.html', 'README.md', 'docs/GELISTIRICI-REHBERI.md'], path => !brands.test(read(path))), []);
 });
 
 test('26: kullanılan dış servisler gizlilik sayfasında yazıyor', () => {
@@ -148,13 +148,16 @@ test('30: statik testler ve denetimler eksiksiz çalıştırılıyor', () => {
   assert.deepEqual(suites.filter(name => !command.includes(name)), []);
 });
 
-test('32: her oyun katalogda, Rekorlarım\'da, kurallarda ve README\'de; kapağı var', () => {
+test('32: her oyun katalogda, Rekorlarım\'da, kurallarda, README\'de ve rehberde; kapağı var', () => {
   const catalog = read('catalog.js');
-  const listed = [...catalog.matchAll(/\{ id: '([^']+)'[^\n]*?image: '([^']+)'/g)].map(([, id, image]) => ({ id, image }));
+  const listed = [...catalog.matchAll(/\{ id: '([^']+)'[^\n]*? title: '([^']+)'[^\n]*?image: '([^']+)'/g)].map(([, id, title, image]) => ({ id, title, image }));
   assert.deepEqual(listed.map(game => game.id).sort(), [...games].sort());
   assert.deepEqual(listed.filter(game => !has(game.image)).map(game => game.image), []);
   const mentions = (path, game) => new RegExp(`(^|[^\\w-])['"\`]?(games/)?${game}/?['"\`]?\\s*[:,\\]\`]`, 'm').test(read(path));
-  assert.deepEqual(failing(games, game => read('README.md').includes(`\`games/${game}/\``)), [], 'README.md');
+  assert.deepEqual(failing(games, game => read('docs/GELISTIRICI-REHBERI.md').includes(`\`games/${game}/\``)), [], 'geliştirici rehberi');
+  const readme = read('README.md');
+  assert.deepEqual(listed.filter(game => !readme.includes(game.title)).map(game => game.title), [], 'README.md');
+  assert.ok(readme.includes(`${games.length} mini oyunu`), 'README.md oyun sayısı güncel değil');
   assert.deepEqual(failing(games, game => mentions('rekorlarim/records.js', game)), [], 'records.js');
   assert.deepEqual(failing(games, game => mentions('firestore.rules', game)), [], 'firestore.rules');
   assert.deepEqual(failing(games, game => mentions('firebase-client.js', game)), [], 'firebase-client.js');

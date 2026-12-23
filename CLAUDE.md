@@ -1,6 +1,6 @@
 # Oyun Arası: proje kuralları
 
-Statik, derleme adımı olmayan oyun kataloğu (GitHub Pages). Yapı ve dosyalar: `README.md`.
+Statik, derleme adımı olmayan oyun kataloğu (GitHub Pages). Tanıtım: `README.md`. Yapı ve dosyalar: `docs/GELISTIRICI-REHBERI.md`.
 
 **Her değişiklikten sonra:** `npm run bump` (JS/CSS değiştiyse), sonra `npm run check`. `firestore.rules` değiştiyse ayrıca `npm test`.
 `check` başarısızsa iş bitmiş sayılmaz; `main`'e giden sürüm de yayımlanmaz.
@@ -52,6 +52,6 @@ Numaralar `tests/project-rules.test.mjs` içindeki test adlarıyla aynıdır; bi
 31. **[inceleme]** Düzeltilen her hata için o hatayı yakalayan test eklenir.
 
 ## Depo düzeni
-32. **[test]** Yeni oyun aynı değişiklikte `catalog.js`, kapak, `rekorlarim/records.js`, `firebase-client.js`, `firestore.rules` ve README'ye eklenir.
+32. **[test]** Yeni oyun aynı değişiklikte `catalog.js`, kapak, `rekorlarim/records.js`, `firebase-client.js`, `firestore.rules`, README ve geliştirici rehberine eklenir.
 33. **[inceleme]** Her commit tek konudur (`Oyun adı: ne değişti`); değişiklik biriktirilmez.
 34. **[test]** Araç çıktıları ve kişisel ayarlar `.gitignore`'dadır.

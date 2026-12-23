@@ -69,3 +69,12 @@ test('buluttan gelen veri "cloud" kaynağıyla yazılır', () => {
   assert.deepEqual([...lib().favorites()], ['tetris']);
   assert.equal(events.at(-1).detail.source, 'cloud');
 });
+
+test('katalogdaki bütün oyunlar favoriye eklenebilir ve sınır güvenlik kurallarıyla aynıdır', () => {
+  const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+  const games = read('catalog.js').match(/\{ id: '/g).length;
+  const limit = Number(source.match(/MAX_FAVORITES = (\d+)/)[1]);
+  assert.ok(limit >= games, `${games} oyun var, sınır ${limit}`);
+  assert.equal(Number(read('firestore.rules').match(/favorites\.size\(\) <= (\d+)/)[1]), limit);
+  assert.equal(Number(read('firestore.rules').match(/recent\.size\(\) <= (\d+)/)[1]), Number(source.match(/MAX_RECENT = (\d+)/)[1]));
+});

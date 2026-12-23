@@ -40,11 +40,11 @@ service cloud.firestore {
         && (!('blok-kirici' in value) || value['blok-kirici'] is map);
     }
 
-    // Favoriler ve son oynananlar (library.js); en fazla 12'şer öğe.
+    // Favoriler ve son oynananlar (library.js); en fazla 60 favori, 12 son oynanan.
     function validLibrary(value) {
       return value is map
         && value.keys().hasOnly(['favorites', 'favoritesUpdatedAt', 'recent'])
-        && (!('favorites' in value) || (value.favorites is list && value.favorites.size() <= 12))
+        && (!('favorites' in value) || (value.favorites is list && value.favorites.size() <= 60))
         && (!('recent' in value) || (value.recent is list && value.recent.size() <= 12))
         && (!('favoritesUpdatedAt' in value) || value.favoritesUpdatedAt is int);
     }

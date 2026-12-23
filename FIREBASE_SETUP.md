@@ -20,7 +20,7 @@ Her hesap `users/{uid}` belgesinde açılır. Hesap oluşturulurken `gameStats` 
 - `pisti`: maç galibiyeti, Pişti sayısı ve en yüksek skor.
 - `dort-tas`: toplam galibiyet, bot/zor bot galibiyeti, aynı cihaz galibiyeti ve beraberlik.
 
-Profilde ayrıca `library` alanı tutulur: `favorites` (en fazla 12 oyun kimliği), `favoritesUpdatedAt` ve `recent` (`{id, at}`, en fazla 12). Girişte cihazdaki favoriler ve son oynananlarla birleştirilir; favorilerde en son değiştirilen taraf kazanır.
+Profilde ayrıca `library` alanı tutulur: `favorites` (en fazla 60 oyun kimliği), `favoritesUpdatedAt` ve `recent` (`{id, at}`, en fazla 12). Girişte cihazdaki favoriler ve son oynananlarla birleştirilir; favorilerde en son değiştirilen taraf kazanır.
 
 Profil bir oturumda bir kez güncellenir; eski hesaplarda eksik olan oyunların başlangıç istatistikleri o sırada eklenir.
 

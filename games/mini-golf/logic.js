@@ -150,6 +150,7 @@ export function nextHole(game) {
     return {
       ...game,
       status: 'over',
+      strokes: 0,
       totalStrokes,
       totalPar,
       score: totalStrokes

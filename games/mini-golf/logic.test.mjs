@@ -111,6 +111,13 @@ test('bütün delikler bitince oyun sona erer', () => {
   assert.equal(game.totalStrokes, HOLES.length * 3);
 });
 
+test('oyun bitince son deliğin vuruşları iki kez sayılmaz', () => {
+  let game = start(createGame());
+  for (let i = 0; i < HOLES.length; i += 1) game = nextHole({ ...game, strokes: 3, status: 'holed' });
+  assert.equal(game.status, 'over');
+  assert.equal(game.totalStrokes + game.strokes, HOLES.length * 3);
+});
+
 test('sapan: aşağı çekince ileri, sola çekince ekranda sağa vurulur', () => {
   const back = aimFromDrag(0, 100);
   assert.ok(Math.sin(back.angle) > 0.99);

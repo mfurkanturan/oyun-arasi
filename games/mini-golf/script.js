@@ -114,7 +114,10 @@ function init3D() {
 function buildCourse3D() {
   if (!courseGroup) return;
   while (courseGroup.children.length > 0) {
-    courseGroup.remove(courseGroup.children[0]);
+    const old = courseGroup.children[0];
+    courseGroup.remove(old);
+    old.geometry.dispose();
+    old.material.dispose();
   }
 
   const h = game.currentHole;
@@ -221,8 +224,18 @@ canvas.addEventListener('pointerdown', e => {
   dragCurrentX = dragStartX;
   dragCurrentY = dragStartY;
   keyAim = null;
+  drawAimLine(0, 0);
   aimLineMesh.visible = true;
 });
+
+// Dokunma yarıda kesilirse (kaydırma, bildirim, odak kaybı) vuruş yapılmaz.
+function cancelDrag() {
+  if (!isDragging) return;
+  isDragging = false;
+  aimLineMesh.visible = false;
+}
+window.addEventListener('pointercancel', cancelDrag);
+window.addEventListener('blur', cancelDrag);
 
 window.addEventListener('pointermove', e => {
   if (!isDragging) return;

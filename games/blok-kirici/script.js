@@ -1,6 +1,6 @@
 import { createGame, nextLevel, steerPaddle, launchBall, step, pause, TUNNEL, PADDLE_Z, BALL_RADIUS } from './logic.js?v=202612231807';
 import { audio } from './audio.js?v=202612231807';
-import { SCREEN_RIGHT, createFixedStep, createRecords, isTyping } from '../../game-runtime.js?v=202612231807';
+import { SCREEN_RIGHT, createFixedStep, createRecords, createShared, isTyping } from '../../game-runtime.js?v=202612231807';
 import { createStage } from '../../game-stage.js?v=202612231807';
 
 const canvas = document.getElementById('board');
@@ -24,6 +24,7 @@ const records = createRecords({
 
 let game = createGame();
 let isSoundMuted = false;
+const share = createShared();
 
 // ---- THREE.JS 3D SAHNE KURULUMU -----------------------------------------------------------------
 const THREE = window.THREE;
@@ -88,13 +89,13 @@ function init3D() {
 function buildBlocks3D() {
   cleanupBlocks();
   for (const block of game.blocks) {
-    const geo = new THREE.BoxGeometry(block.w, block.h, block.d);
-    const mat = new THREE.MeshStandardMaterial({
+    const geo = share('block', () => new THREE.BoxGeometry(block.w, block.h, block.d));
+    const mat = share(`block-${block.color}`, () => new THREE.MeshStandardMaterial({
       color: block.color,
       emissive: block.color,
       emissiveIntensity: 0.35,
       roughness: 0.3
-    });
+    }));
     const mesh = new THREE.Mesh(geo, mat);
     mesh.position.set(block.x, block.y, block.z);
     scene.add(mesh);
@@ -112,13 +113,13 @@ function getOrCreateBallMesh(ball) {
   if (ballMeshes.has(ball.id)) {
     return ballMeshes.get(ball.id);
   }
-  const geo = new THREE.SphereGeometry(BALL_RADIUS, 16, 16);
-  const mat = new THREE.MeshStandardMaterial({
+  const geo = share('ball', () => new THREE.SphereGeometry(BALL_RADIUS, 16, 16));
+  const mat = share('ball-mat', () => new THREE.MeshStandardMaterial({
     color: 0xffffff,
     emissive: 0x00d2d3,
     emissiveIntensity: 0.8,
     roughness: 0.1
-  });
+  }));
   const mesh = new THREE.Mesh(geo, mat);
   scene.add(mesh);
   ballMeshes.set(ball.id, mesh);
@@ -130,13 +131,12 @@ function getOrCreatePowerupMesh(pw) {
   if (powerupMeshes.has(pw.id)) {
     return powerupMeshes.get(pw.id);
   }
-  const geo = new THREE.CylinderGeometry(0.2, 0.2, 0.4, 8);
-  geo.rotateZ(Math.PI / 2);
-  const mat = new THREE.MeshStandardMaterial({
+  const geo = share('powerup', () => new THREE.CylinderGeometry(0.2, 0.2, 0.4, 8).rotateZ(Math.PI / 2));
+  const mat = share(`powerup-${pw.type}`, () => new THREE.MeshStandardMaterial({
     color: pw.type === 'multiball' ? 0x2ed573 : 0xffa502,
     emissive: pw.type === 'multiball' ? 0x2ed573 : 0xffa502,
     emissiveIntensity: 0.5
-  });
+  }));
   const mesh = new THREE.Mesh(geo, mat);
   scene.add(mesh);
   powerupMeshes.set(pw.id, mesh);
@@ -218,17 +218,19 @@ window.addEventListener('blur', releaseKeys);
 
 window.addEventListener('keydown', e => {
   if (isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyW', 'KeyS', 'KeyA', 'KeyD'].includes(e.code)) {
-    e.preventDefault();
-  }
   if (e.code === 'KeyP') {
-    togglePause();
+    if (!e.repeat) togglePause();
     return;
   }
-  if (e.code === 'Space' && game.status === 'ready' && stage.visible) {
+  // Kart açıkken Boşluk ve oklar karttaki düğmelere aittir; odak düğmede değilse Boşluk oyunu başlatır.
+  if (stage.visible) {
+    if (e.code !== 'Space' || game.status !== 'ready' || e.target.closest?.('button, a, summary')) return;
     e.preventDefault();
     stage.start?.();
     return;
+  }
+  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyW', 'KeyS', 'KeyA', 'KeyD'].includes(e.code)) {
+    e.preventDefault();
   }
   if (e.code === 'Space') {
     if (game.balls.some(b => b.isAttached)) {
@@ -333,7 +335,7 @@ function animate(now) {
         bestScore: records.value.bestScore,
         details: [
           { label: 'Bölüm', value: game.level },
-          { label: 'Kırılan Blok', value: 24 - game.blocks.length }
+          { label: 'Kırılan Blok', value: game.level * 24 - game.blocks.length }
         ]
       });
     } else if (game.status === 'won') {
@@ -344,6 +346,9 @@ function animate(now) {
       updateHUD();
     }
   }
+
+  // Top fırlatılmadan önce de raket klavyeyle ayarlanır.
+  if (game.status === 'ready' && !stage.visible) movePaddleWithKeys(dt);
 
   // 1. Raket Konumu ve Genişliği
   if (paddleMesh) {

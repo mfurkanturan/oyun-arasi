@@ -1,4 +1,4 @@
-import { createRound, nextRound, drawFromWall, drawDiscard, discardTile, botTurn, canFinish, sortHand, bestArrangement, isValidRound, canClaimIndicator, declareIndicator } from './logic.js?v=202612231714';
+import { createRound, nextRound, drawFromWall, drawDiscard, discardTile, botTurn, canFinish, sortHand, bestArrangement, isValidRound, canClaimIndicator, declareIndicator, moveOnRack } from './logic.js?v=202612231714';
 import { createAudio } from './audio.js?v=202612231714';
 import { syncGameOnAccountChange } from '../../cloud-sync.js?v=202612231714';
 import { createFlow, botDelay, bindChoices } from '../../game-flow.js?v=202612231714';
@@ -29,7 +29,9 @@ let selectedTile = null;
 let newTileId = null;
 let cancelBot = () => {};
 const audio = createAudio(() => saved.sound !== false);
-const setStatus = message => { $('#status').textContent = message; };
+// Gösterge haberi, sıradaki hamleye kadar durum satırının başında kalır.
+let notice = '';
+const setStatus = message => { $('#status').textContent = `${notice}${message}`; };
 
 function persist() {
   saved.game = game;
@@ -108,58 +110,7 @@ function moveTileToSlot(tileId, targetSlot) {
   const from = saved.layout[tileId];
   if (from === targetSlot) return;
   audio.tileSlot();
-
-  const layout = { ...saved.layout };
-  const occupant = game.hands[0].find(t => t.id !== tileId && layout[t.id] === targetSlot);
-
-  if (!occupant) {
-    layout[tileId] = targetSlot;
-  } else {
-    // Taşların arasına yerleştir: aynı satırda boşluk varsa kaydır, yoksa takas et
-    const cols = rackCols();
-    const row = Math.floor(targetSlot / cols);
-    const rowStart = row * cols;
-    const rowEnd = rowStart + cols - 1;
-
-    // Sağa kaydırma için ilk boş yuva
-    let emptySlot = -1;
-    for (let s = targetSlot + 1; s <= rowEnd; s += 1) {
-      if (!game.hands[0].some(t => t.id !== tileId && layout[t.id] === s)) {
-        emptySlot = s;
-        break;
-      }
-    }
-
-    if (emptySlot !== -1) {
-      for (let s = emptySlot - 1; s >= targetSlot; s -= 1) {
-        const t = game.hands[0].find(item => item.id !== tileId && layout[item.id] === s);
-        if (t) layout[t.id] = s + 1;
-      }
-      layout[tileId] = targetSlot;
-    } else {
-      // Sola kaydırma için ilk boş yuva
-      for (let s = targetSlot - 1; s >= rowStart; s -= 1) {
-        if (!game.hands[0].some(t => t.id !== tileId && layout[t.id] === s)) {
-          emptySlot = s;
-          break;
-        }
-      }
-
-      if (emptySlot !== -1) {
-        for (let s = emptySlot + 1; s <= targetSlot; s += 1) {
-          const t = game.hands[0].find(item => item.id !== tileId && layout[item.id] === s);
-          if (t) layout[t.id] = s - 1;
-        }
-        layout[tileId] = targetSlot;
-      } else {
-        // Satır doluysa eski yuvayla takas yap
-        if (Number.isInteger(from)) layout[occupant.id] = from;
-        layout[tileId] = targetSlot;
-      }
-    }
-  }
-
-  saved.layout = layout;
+  saved.layout = moveOnRack(saved.layout, tileId, targetSlot, rackCols());
   persist();
   render();
 }
@@ -380,15 +331,7 @@ function render() {
     if (hasIndicator) {
       banner.classList.remove('hidden');
       banner.innerHTML = '✨ <strong>GÖSTERGEN VAR!</strong> Açıp +1 galibiyet kazanmak için tıkla';
-      banner.onclick = () => {
-        if (!canClaimIndicator(game, 0)) return;
-        game = declareIndicator(game, 0);
-        audio.indicator();
-        setStatus('✨ Göstergeyi açtın! (+1 el galibiyeti)');
-        persist();
-        render();
-        if (!inPlay()) showResult();
-      };
+      banner.onclick = claimIndicator;
     } else if (finishing) {
       banner.classList.remove('hidden');
       banner.innerHTML = '🏆 <strong>ELİN BİTTİ!</strong> Bitirmek için son taşını masaya at veya buraya tıkla!';
@@ -477,6 +420,18 @@ function takeDiscard(slot) {
   if (game.phase === 'discard') afterDraw(slot);
 }
 
+function claimIndicator() {
+  if (!canClaimIndicator(game, 0)) return;
+  const before = game;
+  game = declareIndicator(game, 0);
+  audio.indicator();
+  notice = '✨ Göstergeyi açtın, +1 el galibiyeti. ';
+  recordResults(before, game); // Beşinci galibiyet göstergeyle de gelebilir.
+  persist();
+  render();
+  if (!inPlay()) showResult();
+}
+
 function discardAction(tileId = selectedTile) {
   if (tileId === null || !canDiscard()) return;
   const tile = game.hands[0].find(t => t.id === tileId);
@@ -484,6 +439,7 @@ function discardAction(tileId = selectedTile) {
   const before = game;
   game = discardTile(game, 0, tileId);
   if (game === before) return;
+  notice = '';
   if (okeyThrow) audio.okeyDiscard(); else audio.tileDiscard();
   selectedTile = null;
   newTileId = null;
@@ -504,32 +460,30 @@ function startDrag(event, kind, source, tileId = null) {
   drag = { kind, source, tileId, x: event.clientX, y: event.clientY, moved: false, ghost: null, target: null };
 }
 
+// Sıra ve sütun sayısı ekran genişliğine göre değişir; yuva, ekrandaki gerçek yerinden bulunur.
+function nearestSlot(x, y) {
+  let best = null;
+  let bestDistance = Infinity;
+  for (const element of rack.children) {
+    const rect = element.getBoundingClientRect();
+    const distance = Math.hypot(x - rect.left - rect.width / 2, y - rect.top - rect.height / 2);
+    if (distance < bestDistance) { bestDistance = distance; best = element; }
+  }
+  return { type: 'slot', element: best, slot: Number(best.dataset.slot) };
+}
+
 function dropTargetAt(x, y) {
   const element = document.elementFromPoint(x, y);
   const rackRect = rack.getBoundingClientRect();
 
-  // Taş çekme (ortadaki deste veya sol atık)
+  // Çekilen taş ıstakanın çevresine bırakılsa da en yakın yuvaya gelir.
   if (drag?.kind === 'wall' || drag?.kind === 'discard') {
-    if (element?.closest('.okey-rack, .okey-tools, .okey-guidance-bar') || y >= rackRect.top - 30) {
-      const colWidth = rackRect.width / 15;
-      const col = Math.max(0, Math.min(14, Math.floor((x - rackRect.left) / colWidth)));
-      const isBottomRow = y > rackRect.top + rackRect.height / 2;
-      const slotIndex = isBottomRow ? col + 15 : col;
-      const slotEl = rack.querySelector(`.slot[data-slot="${slotIndex}"]`);
-      return { type: 'slot', element: slotEl || rack, slot: slotIndex };
-    }
+    if (element?.closest('.okey-rack, .okey-tools, .okey-guidance-bar') || y >= rackRect.top - 30) return nearestSlot(x, y);
   }
 
   // Istakadaki taşı sürükleme
   if (drag?.kind === 'tile') {
-    if (element?.closest('.okey-rack') || y >= rackRect.top - 15) {
-      const colWidth = rackRect.width / 15;
-      const col = Math.max(0, Math.min(14, Math.floor((x - rackRect.left) / colWidth)));
-      const isBottomRow = y > rackRect.top + rackRect.height / 2;
-      const slotIndex = isBottomRow ? col + 15 : col;
-      const slotEl = rack.querySelector(`.slot[data-slot="${slotIndex}"]`);
-      return { type: 'slot', element: slotEl || rack, slot: slotIndex };
-    }
+    if (element?.closest('.okey-rack') || y >= rackRect.top - 15) return nearestSlot(x, y);
     if (canDiscard()) {
       if (element?.closest('#discard-target, .corner-br, #okey-banner, #finish-button')) {
         return { type: 'discard', element: $('#discard-target') };
@@ -679,10 +633,12 @@ function advanceBots() {
   cancelBot = botDelay(() => {
     const before = game;
     game = botTurn(game, saved.level);
-    if (game.lastAction?.type === 'indicator') {
+    // Bot göstergeyi açıp aynı turda taş da atar; son hamleye bakmak göstergeyi kaçırır.
+    if (game.indicatorClaimed && !before.indicatorClaimed) {
       audio.indicator();
-      setStatus(`${SEAT_NAMES[game.lastAction.player]} göstergeyi açtı! (+1 el)`);
-    } else if (game.lastAction?.type === 'discard') {
+      notice = `${SEAT_NAMES[game.indicatorClaimer]} göstergeyi açtı, +1 el galibiyeti. `;
+    }
+    if (game.lastAction?.type === 'discard') {
       const tile = game.discards[game.lastAction.player]?.at(-1);
       if (tile && isWild(tile)) audio.okeyDiscard();
       else audio.tileDiscard();
@@ -695,7 +651,7 @@ function advanceBots() {
 }
 
 function beginRound(round) {
-  cancelBot(); selectedTile = null; newTileId = null;
+  cancelBot(); selectedTile = null; newTileId = null; notice = '';
   game = round;
   saved.layout = {};
   arrange('series');
@@ -716,15 +672,7 @@ $('#sound-button')?.addEventListener('click', () => {
   if (saved.sound) audio.tileSelect();
   persist();
 });
-$('#claim-indicator-button')?.addEventListener('click', () => {
-  if (!canClaimIndicator(game, 0)) return;
-  game = declareIndicator(game, 0);
-  audio.indicator();
-  setStatus('✨ Göstergeyi açtın! (+1 el galibiyeti)');
-  persist();
-  render();
-  if (!inPlay()) showResult();
-});
+$('#claim-indicator-button')?.addEventListener('click', claimIndicator);
 $('#menu-button').addEventListener('click', () => { cancelBot(); selectedTile = null; flow.show('menu'); });
 $('#draw-wall').addEventListener('click', () => { if (!suppressClick) drawWall(); });
 $('#draw-discard').addEventListener('click', () => { if (!suppressClick) takeDiscard(); });

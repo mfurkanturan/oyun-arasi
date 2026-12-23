@@ -184,6 +184,32 @@ export function sortHand(hand, indicator, mode = 'series') {
     : faceOrder(a) - faceOrder(b) || a.id - b.id);
 }
 
+// Istakada taşı istenen yuvaya koyar ve yeni yerleşimi döndürür (layout: taş kimliği → yuva; cols: bir sıradaki yuva sayısı).
+// Yuva doluysa aynı sıradaki taşlar en yakın boşluğa doğru kayar; taş aynı sıradan geliyorsa boşalttığı yere doğru.
+// Sırada hiç boşluk yoksa iki taş yer değiştirir.
+export function moveOnRack(layout, tileId, target, cols) {
+  const from = layout[tileId];
+  const next = { ...layout, [tileId]: target };
+  const at = new Map(Object.entries(layout).filter(([id]) => Number(id) !== Number(tileId)).map(([id, slot]) => [slot, id]));
+  if (from === target || !at.has(target)) return next;
+  const rowStart = Math.floor(target / cols) * cols;
+  const inRow = slot => slot >= rowStart && slot < rowStart + cols;
+  const gap = direction => {
+    let slot = target;
+    while (inRow(slot) && at.has(slot)) slot += direction;
+    return inRow(slot) ? slot : null;
+  };
+  const order = Number.isInteger(from) && inRow(from) && from < target ? [-1, 1] : [1, -1];
+  for (const direction of order) {
+    const empty = gap(direction);
+    if (empty === null) continue;
+    for (let slot = target; slot !== empty; slot += direction) next[at.get(slot)] = slot + direction;
+    return next;
+  }
+  if (Number.isInteger(from)) next[at.get(target)] = from;
+  return next;
+}
+
 function shuffledSet(random) {
   const tiles = createSet();
   for (let i = tiles.length - 1; i > 0; i -= 1) {

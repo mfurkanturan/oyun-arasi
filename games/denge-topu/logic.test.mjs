@@ -78,6 +78,14 @@ test('elmas toplanınca skor ve elmas sayısı artar', () => {
   assert.ok(game.score >= 10);
 });
 
+test('elmas toplamak önceki durumu değiştirmez', () => {
+  const game = start(createGame());
+  game.tracks[0].gems.push({ id: 999, x: 0, y: 0.9, z: 0.3 });
+  const before = structuredClone(game);
+  assert.equal(step(game, 1 / 120).gems, 1);
+  assert.deepEqual(game, before);
+});
+
 test('mesafe arttıkça hız ivmelenerek artar', () => {
   let game = start(createGame(123));
   const initSpeed = game.speed;
@@ -127,4 +135,20 @@ test('üretilen yol geçilebilir: önüne bakan basit bir sürücü 20 tohumda 1
     }
     assert.ok(game.distance >= 1500, `tohum ${seed * 7919}: ${Math.floor(game.distance)} m (${game.ball.y < 0 ? 'düştü' : 'çarptı'})`);
   }
+});
+
+test('yuvarlanma sesi top durunca sıfırlanır, sürünce geri gelir', async () => {
+  const param = () => ({ value: 0, setValueAtTime(value) { this.value = value; } });
+  globalThis.window = { AudioContext: class {
+    constructor() { Object.assign(this, { currentTime: 0, state: 'running', destination: {} }); }
+    createOscillator() { return { frequency: param(), connect() {}, start() {} }; }
+    createGain() { return { gain: param(), connect() {} }; }
+  } };
+  const { audio } = await import('./audio.js');
+  audio.updateRolling(25, true);
+  assert.ok(audio.rollGain.gain.value > 0);
+  audio.updateRolling(0, false);
+  assert.equal(audio.rollGain.gain.value, 0);
+  audio.updateRolling(25, true);
+  assert.ok(audio.rollGain.gain.value > 0);
 });

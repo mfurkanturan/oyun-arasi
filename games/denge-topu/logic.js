@@ -220,7 +220,7 @@ export function step(game, dt, input = {}) {
 
   // Engel ve Elmas Çarpışma Kontrolleri
   let collectedGems = 0;
-  for (const track of tracks) {
+  tracks = tracks.map(track => {
     // Engeller
     for (const obs of track.obstacles) {
       const dist = Math.hypot(ball.x - obs.x, ball.y - obs.y, ball.z - obs.z);
@@ -231,7 +231,7 @@ export function step(game, dt, input = {}) {
     }
 
     // Elmaslar
-    track.gems = track.gems.filter(gem => {
+    const gems = track.gems.filter(gem => {
       const dist = Math.hypot(ball.x - gem.x, ball.y - gem.y, ball.z - gem.z);
       if (dist < 1.1) {
         collectedGems += 1;
@@ -239,7 +239,8 @@ export function step(game, dt, input = {}) {
       }
       return true;
     });
-  }
+    return gems.length === track.gems.length ? track : { ...track, gems };
+  });
 
   const newGems = current.gems + collectedGems;
   const newScore = Math.floor(distance) + newGems * 10;

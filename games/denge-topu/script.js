@@ -1,6 +1,6 @@
 import { createGame, steer, start, pause, step, BALL_RADIUS } from './logic.js?v=202612231807';
 import { audio } from './audio.js?v=202612231807';
-import { SCREEN_RIGHT, createFixedStep, createRecords, isTyping, smoothing } from '../../game-runtime.js?v=202612231807';
+import { SCREEN_RIGHT, createFixedStep, createRecords, createShared, isTyping, smoothing } from '../../game-runtime.js?v=202612231807';
 import { createStage } from '../../game-stage.js?v=202612231807';
 
 const canvas = document.getElementById('board');
@@ -21,6 +21,8 @@ const records = createRecords({
 
 let game = createGame();
 let isSoundMuted = false;
+let padSteer = 0;
+const share = createShared();
 
 // ---- THREE.JS 3D SAHNE KURULUMU -----------------------------------------------------------------
 const THREE = window.THREE;
@@ -93,18 +95,19 @@ function getOrCreateTrackMesh(track) {
   const group = new THREE.Group();
 
   // Ana platform zemini
-  const geo = new THREE.BoxGeometry(track.width, 0.4, track.length);
-  const mat = new THREE.MeshStandardMaterial({ color: 0x111628, roughness: 0.4, metalness: 0.3 });
+  const geo = share('box', () => new THREE.BoxGeometry(1, 1, 1));
+  const mat = share('track-mat', () => new THREE.MeshStandardMaterial({ color: 0x111628, roughness: 0.4, metalness: 0.3 }));
   const mesh = new THREE.Mesh(geo, mat);
+  mesh.scale.set(track.width, 0.4, track.length);
   mesh.position.y = -0.2;
   group.add(mesh);
 
   // Neon kenar çizgileri
   const halfW = track.width / 2;
   [-halfW, halfW].forEach(kx => {
-    const borderGeo = new THREE.BoxGeometry(0.12, 0.1, track.length);
-    const borderMat = new THREE.MeshBasicMaterial({ color: 0x20bf6b });
-    const border = new THREE.Mesh(borderGeo, borderMat);
+    const borderMat = share('border-mat', () => new THREE.MeshBasicMaterial({ color: 0x20bf6b }));
+    const border = new THREE.Mesh(geo, borderMat);
+    border.scale.set(0.12, 0.1, track.length);
     border.position.set(kx, 0.05, 0);
     group.add(border);
   });
@@ -120,14 +123,14 @@ function getOrCreateObstacleMesh(obs) {
   if (obstacleMeshes.has(obs.id)) {
     return obstacleMeshes.get(obs.id);
   }
-  const geo = new THREE.ConeGeometry(obs.radius, 1.1, 4);
-  const mat = new THREE.MeshStandardMaterial({
+  const geo = share('obstacle', () => new THREE.ConeGeometry(obs.radius, 1.1, 4));
+  const mat = share('obstacle-mat', () => new THREE.MeshStandardMaterial({
     color: 0xff3838,
     roughness: 0.2,
     emissive: 0xff3838,
     emissiveIntensity: 0.4,
     flatShading: true
-  });
+  }));
   const mesh = new THREE.Mesh(geo, mat);
   mesh.position.y = 0.55;
   scene.add(mesh);
@@ -140,13 +143,13 @@ function getOrCreateGemMesh(gem) {
   if (gemMeshes.has(gem.id)) {
     return gemMeshes.get(gem.id);
   }
-  const geo = new THREE.OctahedronGeometry(0.35);
-  const mat = new THREE.MeshStandardMaterial({
+  const geo = share('gem', () => new THREE.OctahedronGeometry(0.35));
+  const mat = share('gem-mat', () => new THREE.MeshStandardMaterial({
     color: 0x00d2d3,
     emissive: 0x00d2d3,
     emissiveIntensity: 0.6,
     roughness: 0.1
-  });
+  }));
   const mesh = new THREE.Mesh(geo, mat);
   scene.add(mesh);
   gemMeshes.set(gem.id, mesh);
@@ -184,6 +187,8 @@ function cleanupMeshes() {
 }
 
 function updateButtons() {
+  // Yuvarlanma uğultusu süreklidir; oyun durunca ya da bitince (gizli sekmede çizim de durur) burada susar.
+  if (game.status !== 'running') { padSteer = 0; audio.updateRolling(0, false); }
   if (game.status === 'running') {
     pauseBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18"><path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z" fill="currentColor"/></svg><span>Durdur</span>';
     statusEl.textContent = 'Dengede kal!';
@@ -200,12 +205,14 @@ function updateButtons() {
 const keys = {};
 window.addEventListener('keydown', e => {
   if (isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.code === 'KeyP') {
+    if (!e.repeat) togglePause();
+    return;
+  }
+  // Kart açıkken Boşluk ve oklar karttaki düğmelere aittir.
+  if (stage.visible) return;
   if (['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD'].includes(e.code)) {
     e.preventDefault();
-  }
-  if (e.code === 'KeyP') {
-    togglePause();
-    return;
   }
   keys[e.code] = true;
 });
@@ -213,7 +220,7 @@ window.addEventListener('keydown', e => {
 window.addEventListener('keyup', e => {
   keys[e.code] = false;
 });
-window.addEventListener('blur', () => { Object.keys(keys).forEach(code => { keys[code] = false; }); });
+window.addEventListener('blur', () => { padSteer = 0; Object.keys(keys).forEach(code => { keys[code] = false; }); });
 
 // Dokunmatik butonlar
 document.querySelectorAll('.steer-pad button').forEach(btn => {
@@ -221,8 +228,11 @@ document.querySelectorAll('.steer-pad button').forEach(btn => {
     e.preventDefault();
     if (game.status !== 'running') return;
     const steerDir = parseInt(btn.dataset.steer, 10);
+    padSteer = steerDir;
     game = steer(game, steerDir * SCREEN_RIGHT);
   });
+  for (const type of ['pointerup', 'pointercancel', 'pointerleave']) btn.addEventListener(type, () => { if (padSteer === Number(btn.dataset.steer)) padSteer = 0; });
+  btn.addEventListener('contextmenu', e => e.preventDefault());
 });
 
 function togglePause() {
@@ -291,12 +301,12 @@ function animate(now) {
   lastTime = now;
 
   if (game.status === 'running') {
-    let steerDir = 0;
+    let steerDir = padSteer;
     if (keys['ArrowLeft'] || keys['KeyA']) steerDir -= 1;
     if (keys['ArrowRight'] || keys['KeyD']) steerDir += 1;
 
     const prevGems = game.gems;
-    physics.advance(dt, seconds => { game = step(game, seconds, { steer: steerDir * SCREEN_RIGHT }); });
+    physics.advance(dt, seconds => { game = step(game, seconds, { steer: Math.sign(steerDir) * SCREEN_RIGHT }); });
 
     if (game.gems > prevGems) {
       audio.playGem();

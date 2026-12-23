@@ -1,6 +1,6 @@
 import { createGame, steer, shoot, start, pause, step, SHIP_BOUNDS } from './logic.js?v=202612231807';
 import { audio } from './audio.js?v=202612231807';
-import { SCREEN_RIGHT, createFixedStep, createRecords, isTyping, prefersReducedMotion } from '../../game-runtime.js?v=202612231807';
+import { SCREEN_RIGHT, createFixedStep, createRecords, createShared, isTyping, prefersReducedMotion } from '../../game-runtime.js?v=202612231807';
 import { createStage } from '../../game-stage.js?v=202612231807';
 
 const canvas = document.getElementById('board');
@@ -24,6 +24,8 @@ const records = createRecords({
 let game = createGame();
 let isSoundMuted = false;
 let isPointerDown = false;
+let isFireHeld = false;
+const share = createShared();
 
 // ---- THREE.JS 3D SAHNE KURULUMU -----------------------------------------------------------------
 const THREE = window.THREE;
@@ -132,9 +134,8 @@ function getOrCreateLaserMesh(laser) {
   if (laserMeshes.has(laser.id)) {
     return laserMeshes.get(laser.id);
   }
-  const geo = new THREE.CylinderGeometry(0.06, 0.06, 1.8, 8);
-  geo.rotateX(Math.PI / 2);
-  const mat = new THREE.MeshBasicMaterial({ color: 0x2ed573 });
+  const geo = share('laser', () => new THREE.CylinderGeometry(0.06, 0.06, 1.8, 8).rotateX(Math.PI / 2));
+  const mat = share('laser-mat', () => new THREE.MeshBasicMaterial({ color: 0x2ed573 }));
   const mesh = new THREE.Mesh(geo, mat);
   scene.add(mesh);
   laserMeshes.set(laser.id, mesh);
@@ -149,23 +150,23 @@ function getOrCreateEnemyMesh(enemy) {
 
   let mesh;
   if (enemy.type === 'asteroid') {
-    const geo = new THREE.DodecahedronGeometry(enemy.radius, 1);
-    const mat = new THREE.MeshStandardMaterial({ color: 0x747d8c, roughness: 0.9, flatShading: true });
+    const geo = share('asteroid', () => new THREE.DodecahedronGeometry(enemy.radius, 1));
+    const mat = share('asteroid-mat', () => new THREE.MeshStandardMaterial({ color: 0x747d8c, roughness: 0.9, flatShading: true }));
     mesh = new THREE.Mesh(geo, mat);
   } else if (enemy.type === 'cruiser') {
-    const geo = new THREE.BoxGeometry(enemy.radius * 1.5, enemy.radius * 0.8, enemy.radius * 2.2);
-    const mat = new THREE.MeshStandardMaterial({ color: 0x57606f, metalness: 0.6, roughness: 0.3 });
+    const geo = share('cruiser', () => new THREE.BoxGeometry(enemy.radius * 1.5, enemy.radius * 0.8, enemy.radius * 2.2));
+    const mat = share('cruiser-mat', () => new THREE.MeshStandardMaterial({ color: 0x57606f, metalness: 0.6, roughness: 0.3 }));
     mesh = new THREE.Mesh(geo, mat);
   } else {
     // Drone
     const group = new THREE.Group();
-    const coreGeo = new THREE.OctahedronGeometry(enemy.radius);
-    const coreMat = new THREE.MeshStandardMaterial({ color: 0xff4757, roughness: 0.3 });
+    const coreGeo = share('drone', () => new THREE.OctahedronGeometry(enemy.radius));
+    const coreMat = share('drone-mat', () => new THREE.MeshStandardMaterial({ color: 0xff4757, roughness: 0.3 }));
     const core = new THREE.Mesh(coreGeo, coreMat);
     group.add(core);
 
-    const eyeGeo = new THREE.SphereGeometry(enemy.radius * 0.35, 8, 8);
-    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff6b81 });
+    const eyeGeo = share('eye', () => new THREE.SphereGeometry(enemy.radius * 0.35, 8, 8));
+    const eyeMat = share('eye-mat', () => new THREE.MeshBasicMaterial({ color: 0xff6b81 }));
     const eye = new THREE.Mesh(eyeGeo, eyeMat);
     eye.position.z = -enemy.radius * 0.7;
     group.add(eye);
@@ -195,6 +196,7 @@ const stage = createStage({
     cleanupMeshes();
     game = start(createGame(Date.now()));
     updateButtons();
+    updateShieldHUD();
   }
 });
 
@@ -231,12 +233,14 @@ function updateShieldHUD() {
 const keys = {};
 window.addEventListener('keydown', e => {
   if (isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.code === 'KeyP') {
+    if (!e.repeat) togglePause();
+    return;
+  }
+  // Kart açıkken Boşluk ve oklar karttaki düğmelere aittir.
+  if (stage.visible) return;
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'KeyW', 'KeyS', 'KeyA', 'KeyD'].includes(e.code)) {
     e.preventDefault();
-  }
-  if (e.code === 'KeyP') {
-    togglePause();
-    return;
   }
   keys[e.code] = true;
 });
@@ -245,10 +249,12 @@ window.addEventListener('keyup', e => {
   keys[e.code] = false;
 });
 
-window.addEventListener('blur', () => {
+function releaseInputs() {
   Object.keys(keys).forEach(code => { keys[code] = false; });
   isPointerDown = false;
-});
+  isFireHeld = false;
+}
+window.addEventListener('blur', releaseInputs);
 
 // Fare ve Dokunmatik Takibi (Crosshair & Aim)
 function handlePointerMove(e) {
@@ -272,13 +278,16 @@ canvas.addEventListener('pointerdown', e => {
     }
   }
 });
-window.addEventListener('pointerup', () => { isPointerDown = false; });
+canvas.addEventListener('pointerup', () => { isPointerDown = false; });
+window.addEventListener('pointerup', e => { if (e.pointerType === 'mouse') isPointerDown = false; });
+canvas.addEventListener('pointercancel', () => { isPointerDown = false; });
 
 const touchFireBtn = document.getElementById('fire-button');
 if (touchFireBtn) {
   touchFireBtn.addEventListener('pointerdown', e => {
     e.preventDefault();
     if (game.status === 'running') {
+      isFireHeld = true;
       const prevLasers = game.lasers.length;
       game = shoot(game);
       if (game.lasers.length > prevLasers) {
@@ -286,6 +295,9 @@ if (touchFireBtn) {
       }
     }
   });
+  // Basılı tutunca ateş sürer; nişan parmağının kalkması ateşi, ateş parmağının kalkması nişanı bozmaz.
+  for (const type of ['pointerup', 'pointercancel', 'pointerleave']) touchFireBtn.addEventListener(type, () => { isFireHeld = false; });
+  touchFireBtn.addEventListener('contextmenu', e => e.preventDefault());
 }
 
 function togglePause() {
@@ -306,8 +318,7 @@ function togglePause() {
 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && game.status === 'running') {
-    Object.keys(keys).forEach(code => { keys[code] = false; });
-    isPointerDown = false;
+    releaseInputs();
     game = pause(game);
     updateButtons();
     stage.showPause?.({ focus: false });
@@ -366,7 +377,7 @@ function animate(now) {
     const prevWave = game.wave;
     const prevKills = game.kills;
 
-    const fire = keys['Space'] || isPointerDown;
+    const fire = keys['Space'] || isPointerDown || isFireHeld;
     let fired = false;
     physics.advance(dt, seconds => {
       const cooldown = game.fireCooldown;

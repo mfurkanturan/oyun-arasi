@@ -1,21 +1,16 @@
 /* Harfle — sayfa ortak oyun şablonunu (play-page.css) kullanır; mod menüsü, tahta, klavye ve sonuç
    oyun panelinin içinde (.board-frame) aynı akışta gösterilir. Burada yalnızca Harfle'ye özgü parçalar var. */
 body[data-game='harfane'] {
-  --frame: #14553f; --title: #1f7a4d; --title-shadow: #0b3527;
-  --green: #2c8c62; --green-dark: #14553f; --mint: #e0f2e8; --lime: #d8f278;
+  --frame: #14553f;   --green: #2c8c62; --green-dark: #14553f; --mint: #e0f2e8; --lime: #d8f278;
   --yellow: #f4c84f; --gray: #87918d; --error: #c94f58;
 }
 .hidden { display: none !important; }
 
 /* Başlıktaki Harfle düğmeleri (giriş, yardım, istatistik) */
-.topbar-actions { display: flex; align-items: center; gap: 9px; }
-.live-label { display: flex; align-items: center; gap: 7px; margin-right: 4px; color: var(--muted); font-size: 11px; font-weight: 600; white-space: nowrap; }
-.live-label span { width: 8px; height: 8px; border-radius: 50%; background: #65b77b; box-shadow: 0 0 0 4px #e4f2e6; }
-.auth-button, .home-auth-button { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; font-size: 12px; font-weight: 700; white-space: nowrap; transition: .18s ease; }
-.auth-button { padding: 9px 14px; }
-.auth-button:hover, .home-auth-button:hover { border-color: var(--green); color: var(--green-dark); }
-.icon-button, .modal-close { display: grid; width: 38px; height: 38px; place-items: center; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: var(--muted); cursor: pointer; font-size: 16px; transition: .18s ease; }
-.icon-button:hover, .modal-close:hover { border-color: var(--green); background: var(--mint); color: var(--green-dark); }
+.home-auth-button { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; font-size: 12px; font-weight: 700; white-space: nowrap; transition: .18s ease; padding: 9px 14px; }
+.home-auth-button:hover { border-color: var(--green); color: var(--green-dark); }
+.modal-close { display: grid; width: 38px; height: 38px; place-items: center; position: absolute; top: 16px; right: 16px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); cursor: pointer; font-size: 21px; transition: .18s ease; }
+.modal-close:hover { border-color: var(--green); background: var(--mint); color: var(--green-dark); }
 
 /* Panel içi ortak metinler */
 .harfle-kicker { margin: 0 0 8px; color: var(--lime); font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
@@ -43,7 +38,6 @@ body[data-game='harfane'] {
 .mode-series i { color: var(--lime); }
 .mode-practice .mode-icon { background: #fff1d2; color: #b5721f; }
 .home-account { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-top: 20px; padding-top: 16px; border-top: 1px solid rgb(255 255 255 / .16); color: rgb(255 255 255 / .75); font-size: 13px; }
-.home-auth-button { padding: 9px 14px; }
 
 /* 2) Oyun: tahta, klavye, sonuç */
 .harfle-game { display: grid; justify-items: center; gap: 14px; padding: 4px 0; }
@@ -76,7 +70,6 @@ body[data-game='harfane'] {
 /* Başlıktaki yardım/istatistik pencereleri */
 .modal-backdrop { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 20px; background: rgba(18, 38, 30, .44); backdrop-filter: blur(6px); }
 .modal { position: relative; width: min(100%, 430px); max-height: 90vh; overflow: auto; border: 1px solid var(--line); border-radius: 22px; padding: 32px; background: var(--surface); box-shadow: 0 20px 60px rgba(23, 54, 43, .12); }
-.modal-close { position: absolute; top: 16px; right: 16px; border: 0; font-size: 21px; }
 .modal h2 { margin: 0 40px 10px 0; color: var(--green-dark); font: 700 26px 'Fredoka', sans-serif; }
 .modal h3 { color: var(--ink); font-size: 12px; font-weight: 700; text-transform: uppercase; }
 .modal p { color: var(--muted); font-size: 14px; line-height: 1.6; }
@@ -115,7 +108,6 @@ body[data-game='harfane'] {
   .mode-card i { position: absolute; right: 18px; bottom: 16px; padding: 0; }
 }
 @media (max-width: 760px) {
-  .live-label { display: none; }
   .harfle-menu { padding: 12px 4px; }
   .home-account { align-items: flex-start; flex-direction: column; }
   .board-wrap { width: 100%; padding: 14px 8px 10px; }
@@ -127,9 +119,6 @@ body[data-game='harfane'] {
   .key.wide { font-size: 10px; }
 }
 @media (max-width: 400px) {
-  .topbar-actions { gap: 5px; }
-  .icon-button { width: 34px; height: 34px; }
-  .auth-button { padding: 8px 10px; }
   .key-row { gap: 2px; }
   .key { height: 40px; font-size: 12px; }
 }
@@ -137,26 +126,34 @@ body[data-game='harfane'] {
   .tile, .key, .mode-card, .message-pulse { animation: none; transition: none; }
 }
 
-/* Tam ekran: kutu boyutu hesaplanan çerçeve genişliğinden türetilir; game-shell.js çerçeveyi ekrana sığdırır. */
-body[data-game='harfane'] .play-panel.is-fullscreen .board { --fs-tile: clamp(30px, calc((var(--fs-fit-w, 400px) - 72px) / 5), 104px); grid-template-columns: repeat(5, var(--fs-tile)); }
-body[data-game='harfane'] .play-panel.is-fullscreen .tile { width: var(--fs-tile); height: var(--fs-tile); font-size: calc(var(--fs-tile) * .46); }
-body[data-game='harfane'] .play-panel.is-fullscreen .keyboard { width: min(100%, 640px); }
+/* Sığdırılmış düzen: kutu boyutu hesaplanan çerçeve genişliğinden türetilir; game-fit.js çerçeveyi sığdırır. */
+body[data-game='harfane'] .play-panel.is-fitted .board { --fs-tile: clamp(30px, calc((var(--fs-fit-w, 400px) - 72px) / 5), 104px); grid-template-columns: repeat(5, var(--fs-tile)); }
+body[data-game='harfane'] .play-panel.is-fitted .tile { width: var(--fs-tile); height: var(--fs-tile); font-size: calc(var(--fs-tile) * .46); }
+body[data-game='harfane'] .play-panel.is-fitted .keyboard { width: min(100%, 640px); }
 @media (max-height: 560px) {
-  body[data-game='harfane'] .play-panel.is-fullscreen .harfle-game { gap: 8px; }
-  body[data-game='harfane'] .play-panel.is-fullscreen .harfle-game > .harfle-kicker { display: none; }
-  body[data-game='harfane'] .play-panel.is-fullscreen .key { height: 32px; }
-  body[data-game='harfane'] .play-panel.is-fullscreen .board-wrap { padding: 8px 10px; }
+  body[data-game='harfane'] .play-panel.is-fitted .harfle-game { gap: 8px; }
+  body[data-game='harfane'] .play-panel.is-fitted .harfle-game > .harfle-kicker { display: none; }
+  body[data-game='harfane'] .play-panel.is-fitted .key { height: 32px; }
+  body[data-game='harfane'] .play-panel.is-fitted .board-wrap { padding: 8px 10px; }
+}
+/* Masaüstünde ekran çok yüksek değilse tahta solda, klavye sağda durur; kutular büyük kalır. */
+@media (min-width: 1000px) and (min-height: 601px) and (max-height: 900px) {
+  body[data-game='harfane'] .play-panel.is-fitted .harfle-game { grid-template-columns: auto minmax(360px, 1fr); align-items: center; column-gap: 28px; }
+  body[data-game='harfane'] .play-panel.is-fitted .board-wrap { grid-row: 1 / span 2; }
+  body[data-game='harfane'] .play-panel.is-fitted .harfle-kicker { align-self: end; }
+  body[data-game='harfane'] .play-panel.is-fitted .keyboard { align-self: start; }
+  body[data-game='harfane'] .play-panel.is-fitted .board { --fs-tile: clamp(40px, calc((var(--fs-fit-w, 900px) - 500px) / 5), 92px); }
 }
 /* Kısa yatay ekranda (telefon yan) tahta solda, klavye/sonuç sağda. */
 @media (orientation: landscape) and (max-height: 600px) {
-  body[data-game='harfane'] .play-panel.is-fullscreen .harfle-game { grid-template-columns: auto minmax(280px, 1fr); align-items: center; column-gap: 16px; }
-  body[data-game='harfane'] .play-panel.is-fullscreen .board-wrap { grid-row: 1 / span 2; }
-  body[data-game='harfane'] .play-panel.is-fullscreen .board { --fs-tile: clamp(24px, calc((var(--fs-fit-w, 400px) - 330px) / 5), 72px); }
+  body[data-game='harfane'] .play-panel.is-fitted .harfle-game { grid-template-columns: auto minmax(280px, 1fr); align-items: center; column-gap: 16px; }
+  body[data-game='harfane'] .play-panel.is-fitted .board-wrap { grid-row: 1 / span 2; }
+  body[data-game='harfane'] .play-panel.is-fitted .board { --fs-tile: clamp(24px, calc((var(--fs-fit-w, 400px) - 330px) / 5), 72px); }
 }
 /* Yeşil panel üzerinde alt çubuk etiketleri okunur kalsın (telefon düzeni vurgu rengini kullanır). */
-body[data-game='harfane'] .play-panel-footer .score-card > span { color: rgb(255 255 255 / .8) !important; }
+body[data-game='harfane'] .play-scorebar .score-card > span { color: rgb(255 255 255 / .8) !important; }
 /* Tam ekranda mod menüsü sığdırılmaz: tam genişlikte durur, sığmazsa kendi içinde kayar. */
-body[data-game='harfane'] .play-panel.is-fullscreen .harfle-menu { max-height: calc(100dvh - 150px); overflow: auto; overscroll-behavior: contain; }
+body[data-game='harfane'] .play-panel.is-fitted .harfle-menu { max-height: calc(100dvh - 150px); overflow: auto; overscroll-behavior: contain; }
 
 /* Sahne kısaysa mod menüsü sığacak kadar sıkılaşır (ortak sahne standardı, play-page.css flow-layer). */
 @container flow-layer (max-height: 640px) {

@@ -1,8 +1,6 @@
 /* 2048 — board, tiles and the largest-tile progress. The page layout comes from play-page.css. */
 body[data-game='2048'] {
   --frame: #0b34c7;
-  --title: #0b36c0;
-  --title-shadow: #071f7a;
   --empty: #2f58d8;
   --cream: #f8edd6;
 }
@@ -28,7 +26,7 @@ body[data-game='2048'] {
 @keyframes tile-appear { 0% { transform: scale(.7); opacity: .4; } 100% { transform: none; opacity: 1; } }
 @keyframes tile-merge { 0% { transform: scale(1); } 45% { transform: scale(1.1); } 100% { transform: none; } }
 
-.progress-row { display: flex; align-items: center; gap: 18px; margin-top: 16px; }
+.progress-row { display: flex; align-items: center; gap: 18px; }
 .progress-label { flex: none; color: #fff; font: 700 17px 'Roboto Condensed', sans-serif; letter-spacing: .02em; }
 .progress-label strong { color: #fecf40; font-weight: 800; }
 .progress-row progress { flex: 1; height: 16px; overflow: hidden; appearance: none; border: 0; border-radius: 99px; background: rgb(255 255 255 / .2); }
@@ -42,16 +40,14 @@ body[data-game='2048'] {
   .tile[data-value='128'], .tile[data-value='256'], .tile[data-value='512'] { font-size: clamp(26px, 8.4vw, 40px); }
   .tile[data-value='1024'], .tile[data-value='2048'] { font-size: clamp(21px, 7vw, 32px); }
   .tile[data-value='4096'], .tile.high { font-size: clamp(18px, 6vw, 28px); }
-  .progress-row { flex-direction: column-reverse; align-items: stretch; gap: 8px; margin-top: 4px; }
-  .progress-row progress { height: 14px; background: #e4e0d6; }
-  .progress-row progress::-webkit-progress-bar { background: #e4e0d6; }
-  .progress-label { color: var(--ink); font-size: 16px; text-align: center; }
-  .progress-label strong { color: var(--orange); }
+  .progress-row { flex-direction: column-reverse; align-items: stretch; gap: 8px; }
+  .progress-row progress { height: 14px; }
+  .progress-label { font-size: 16px; text-align: center; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .tile.new-tile, .tile.merged { animation: none; }
 }
 
-/* Tam ekran: tahta çerçeve genişliğinden boyutlanır; game-shell.js çerçeveyi ekrana sığdırır. */
-.play-panel.is-fullscreen .board { width: 100%; }
+/* Sığdırılmış düzen: tahta çerçeve genişliğinden boyutlanır; game-fit.js çerçeveyi sığdırır. */
+.play-panel.is-fitted .board { width: 100%; }

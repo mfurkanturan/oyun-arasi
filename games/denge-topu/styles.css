@@ -1,8 +1,6 @@
 /* 3D Denge Topu — slope rolling canvas, theme and controls */
 body[data-game='denge-topu'] {
-  --frame: #20bf6b;
-  --title: #20bf6b;
-  --title-shadow: #0fb9b1;
+  --frame: #11673a;
 }
 
 body[data-game='denge-topu'] .board-frame {
@@ -80,9 +78,5 @@ body[data-game='denge-topu'] .steer-pad button:active {
 }
 
 /* Tam ekran sığdırma kuralı (fullscreen.test.mjs ve game-shell.js için zorunlu) */
-.play-panel.is-fullscreen .board-frame {
-  width: 100%;
-  max-width: none;
-  height: 100%;
-  border-radius: 0;
-}
+/* Sığdırılmış düzende sahnenin genişliğini game-fit.js verir; oran korunur. */
+.play-panel.is-fitted .board-frame { width: var(--fs-fit-w, 100%); max-width: none; }

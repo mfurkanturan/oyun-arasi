@@ -491,12 +491,12 @@ function spawn3DCrashDebris(pos) {
 // ---- YENİDEN BOYUTLANDIRMA ------------------------------------------------------------------
 
 function resize() {
-  const fullscreen = frameElement.closest('.play-panel')?.classList.contains('is-fullscreen');
+  const fitted = frameElement.closest('.play-panel')?.classList.contains('is-fitted');
   const mobile = window.matchMedia('(max-width: 760px)').matches;
   const available = Math.max(1, frameElement.clientWidth - (mobile ? 24 : 28));
   let h, w;
 
-  if (fullscreen) {
+  if (fitted) {
     const rect = canvas.getBoundingClientRect();
     w = Math.max(1, rect.width);
     h = Math.max(1, rect.height);

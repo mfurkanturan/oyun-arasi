@@ -1,5 +1,5 @@
 /* Solitaire — card table, cards and drag ghost. The page layout comes from play-page.css. */
-body[data-game='soliter'] { --frame: #0f7a55; --title: #0f7a55; --title-shadow: #0a5239; }
+body[data-game='soliter'] { --frame: #0d6647;  }
 
 .board-frame { display: grid; }
 .card-table { --gap: 10px; --card-w: 76px; --card-h: 106px; display: grid; grid-template-columns: repeat(7, var(--card-w)); gap: 18px var(--gap); justify-content: center; align-content: start; min-height: calc(var(--card-h) * 4.4); user-select: none; -webkit-user-select: none; touch-action: none; }

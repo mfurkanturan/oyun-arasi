@@ -74,7 +74,7 @@ function measure() {
   const gap = mobile ? 5 : 10;
   const width = frameElement.clientWidth - (mobile ? 24 : 28);
   const minCardWidth = mobile ? 30 : 38;
-  const maxCardWidth = frameElement.closest('.play-panel')?.classList.contains('is-fullscreen') ? Infinity : 96;
+  const maxCardWidth = frameElement.closest('.play-panel')?.classList.contains('is-fitted') ? Infinity : 96;
   const w = Math.max(minCardWidth, Math.min(maxCardWidth, Math.floor((width - gap * 6) / 7)));
   size = { w, h: Math.round(w * 1.4), gap, mobile };
   tableElement.style.setProperty('--card-w', `${w}px`);

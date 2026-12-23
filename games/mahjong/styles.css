@@ -1,5 +1,5 @@
 /* Mahjong — stacked tiles, faces and tools. The page layout comes from play-page.css. */
-body[data-game='mahjong'] { --frame: #2f7d3a; --title: #2f7d3a; --title-shadow: #1f5527; }
+body[data-game='mahjong'] { --frame: #276630;  }
 
 .board-frame { display: grid; justify-items: center; }
 .tile-scroll { display: flex; justify-self: stretch; width: 100%; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }

@@ -1,8 +1,6 @@
 /* 3D Uzay Avcısı — space combat canvas, crosshair and controls */
 body[data-game='uzay'] {
-  --frame: #0abde3;
-  --title: #0abde3;
-  --title-shadow: #0652dd;
+  --frame: #056276;
 }
 
 body[data-game='uzay'] .board-frame {
@@ -120,9 +118,5 @@ body[data-game='uzay'] .fire-button:active {
 }
 
 /* Tam ekran sığdırma kuralı (fullscreen.test.mjs ve game-shell.js için zorunlu) */
-.play-panel.is-fullscreen .board-frame {
-  width: 100%;
-  max-width: none;
-  height: 100%;
-  border-radius: 0;
-}
+/* Sığdırılmış düzende sahnenin genişliğini game-fit.js verir; oran korunur. */
+.play-panel.is-fitted .board-frame { width: var(--fs-fit-w, 100%); max-width: none; }

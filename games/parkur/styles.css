@@ -1,8 +1,6 @@
 /* Sunset rooftop runner: immersive play field and touch-first controls. */
 body[data-game='parkur'] {
   --frame: #382940;
-  --title: #f47752;
-  --title-shadow: #a83c39;
 }
 
 body[data-game='parkur'] .board-frame {
@@ -107,6 +105,5 @@ body[data-game='parkur'] .status { min-height: 1.5em; }
   body[data-game='parkur'] .steer-pad button { width: 46px; height: 46px; }
 }
 
-body[data-game='parkur'] .play-panel.is-fullscreen .board-frame {
-  width: 100%; max-width: none; max-height: none; height: 100%; aspect-ratio: auto; border-radius: 0;
-}
+/* Sığdırılmış düzende sahnenin genişliğini game-fit.js verir; oran korunur. */
+body[data-game='parkur'] .play-panel.is-fitted .board-frame { width: var(--fs-fit-w, 100%); max-width: none; max-height: none; }

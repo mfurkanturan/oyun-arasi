@@ -1,4 +1,4 @@
-// Ortak tam ekran sistemi (game-shell.js + play-page.css) için statik kontroller: oyun ayarları geçerli,
+// Ortak tam ekran ve sığdırma (game-fullscreen.js, game-fit.js, play-page.css) için statik kontroller: oyun ayarları geçerli,
 // her oyunda sığdırılacak öğe var, her oyunun tahtası tam ekranda çerçeve genişliğinden boyutlanıyor ve
 // eski, oyuna özel tam ekran kodu geri gelmiyor.
 import assert from 'node:assert/strict';
@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import vm from 'node:vm';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
-const shell = read('game-shell.js');
+const shell = read('game-fullscreen.js') + read('game-fit.js');
 const window = {};
 vm.runInNewContext(read('catalog.js'), { window });
 const catalogIds = new Set(window.OYUN_ARASI_GAMES.map(game => game.id));
@@ -33,7 +33,7 @@ test('her oyunda sığdırılacak öğe var ve tahta tam ekranda genişlikten bo
     assert.match(html, /class="[^"]*\b(play-panel|game-play)\b/, `${id}: oyun paneli yok`);
     const css = read(`games/${id}/styles.css`);
     const script = read(`games/${id}/script.js`);
-    assert.ok(css.includes('is-fullscreen') || script.includes('is-fullscreen'), `${id}: tam ekran kuralı yok`);
+    assert.ok(css.includes('is-fitted') || script.includes('is-fitted'), `${id}: tam ekran kuralı yok`);
   }
 });
 
@@ -49,6 +49,6 @@ test('tam ekran tek yerden yönetiliyor; oyuna özel eski tam ekran kodu yok', (
     }
   }
   for (const needle of ["'game:fullscreenchange'", "'game:fullscreenfit'", 'history.pushState', "'popstate'", 'wakeLock', 'screen.orientation']) {
-    assert.ok(shell.includes(needle), `game-shell.js: ${needle} eksik`);
+    assert.ok(shell.includes(needle), `game-fullscreen.js / game-fit.js: ${needle} eksik`);
   }
 });

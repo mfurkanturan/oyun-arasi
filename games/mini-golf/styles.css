@@ -1,8 +1,6 @@
 /* 3D Mini Golf — course canvas, slingshot aim and scorecard */
 body[data-game='mini-golf'] {
-  --frame: #2ed573;
-  --title: #2ed573;
-  --title-shadow: #10ac84;
+  --frame: #176838;
 }
 
 body[data-game='mini-golf'] .board-frame {
@@ -91,9 +89,5 @@ body[data-game='mini-golf'] .aim-hint {
 }
 
 /* Tam ekran sığdırma kuralı (fullscreen.test.mjs ve game-shell.js için zorunlu) */
-.play-panel.is-fullscreen .board-frame {
-  width: 100%;
-  max-width: none;
-  height: 100%;
-  border-radius: 0;
-}
+/* Sığdırılmış düzende sahnenin genişliğini game-fit.js verir; oran korunur. */
+.play-panel.is-fitted .board-frame { width: var(--fs-fit-w, 100%); max-width: none; }

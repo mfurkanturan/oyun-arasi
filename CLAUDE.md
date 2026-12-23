@@ -19,7 +19,7 @@ Numaralar `tests/project-rules.test.mjs` içindeki test adlarıyla aynıdır; bi
 
 ## Arayüz
 8. **[test]** Site başlığı her sayfada aynıdır.
-9. **[test]** Tam ekran, başlangıç, mola ve sonuç kartları ortak modüllerden gelir (`game-shell.js`, `game-stage.js`).
+9. **[test]** Tam ekran, başlangıç, mola ve sonuç kartları ortak modüllerden gelir (`game-fullscreen.js`, `game-fit.js`, `game-stage.js`).
 10. **[test]** `alert`, `confirm`, `prompt` yerine `game-dialog.js`.
 11. **[kısmen]** Az hareket tercihi desteklenir. CSS ortak kuralla çözülür; canvas/3B sarsıntı, yanıp sönme ve kamera efektini oyun kendisi kapatır (`prefersReducedMotion`).
 12. **[kısmen]** Oyun klavye, fare ve dokunmatikle oynanır, 360 pikselde taşmaz. Kısayollar yazı alanlarında çalışmaz (`isTyping`). 3B sahnede sağ/sol girdisi `SCREEN_RIGHT` ile çevrilir.

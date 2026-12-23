@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import sharp from 'sharp';
 import { DAILY_IDS, dailyLabel, dailyStatus } from '../daily.js';
 import { pickRelated } from '../game-related.js';
 import { CATEGORIES, GAMES } from '../scripts/page-parts.mjs';
@@ -96,4 +97,12 @@ test('sığdırma hem sayfada hem tam ekranda aynı sınıfı kullanıyor', () =
 test('ana sayfa: geçersiz kategori sayfayı kaydırmıyor, süzme sayfayı yana oynatmıyor', () => {
   assert.match(read('home.js'), /if \(params\.get\('q'\) \|\| known\)/);
   assert.match(read('styles.css'), /^html \{ scrollbar-gutter: stable; \}/m);
+});
+
+test('kapaklar köşelere kadar dolu; yuvarlak köşeyi yalnızca sayfa verir', async () => {
+  for (const { id, image } of games) {
+    const { data, info } = await sharp(readFileSync(new URL(`../${image}`, import.meta.url))).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    const last = info.width * info.height * 4 - 1;
+    for (const at of [3, info.width * 4 - 1, last - info.width * 4 + 4, last]) assert.ok(data[at] > 250, `${id}: köşesi saydam`);
+  }
 });

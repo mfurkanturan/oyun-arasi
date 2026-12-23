@@ -9,7 +9,6 @@
 //   search    aramada eşleşecek ek kelimeler
 //   size      big (2×2) ya da wide (2×1); boş bırakılırsa tek kare
 //   daily     true: her gün yeni bulmacası olan oyun (ana sayfadaki "Bugün" kartı, daily.js)
-//   plain     true: kapağında oyunun adı yazmıyor; ana sayfa adı kapağın üstüne basar
 //   friends   arkadaşla oynanabiliyorsa nasıl oynandığı ("Arkadaşınla oyna" kartı)
 window.OYUN_ARASI_CATEGORIES = [
   { id: 'word', title: 'Kelime' },
@@ -31,15 +30,15 @@ window.OYUN_ARASI_GAMES = [
   { id: 'araba', title: 'Araba Yarışı', tagline: 'Engellerden kaç', href: 'games/araba/', image: 'assets/covers/araba.webp', category: 'action', search: 'yarış araba trafik' },
   { id: 'soliter', title: 'Solitaire', tagline: 'Kartları sırala', href: 'games/soliter/', image: 'assets/covers/soliter.webp', category: 'table', search: 'solitaire soliter kart klondike iskambil', size: 'wide' },
   { id: 'kelime-merdiveni', title: 'Kelime Merdiveni', tagline: 'Bir harf değiştir, hedefe ulaş', href: 'games/kelime-merdiveni/', image: 'assets/covers/kelime-merdiveni-v5.webp', category: 'word', search: 'kelime merdiveni harf değiştir ladder günlük bulmaca', daily: true },
-  { id: 'uzay', title: '3D Uzay Avcısı', tagline: 'Lazerleri ateşle, galaksiyi koru', href: 'games/uzay/', image: 'assets/covers/uzay.webp', category: 'action', search: 'uzay savaş gemi galaksi 3d lazer asteroit', size: 'big', plain: true },
+  { id: 'uzay', title: '3D Uzay Avcısı', tagline: 'Lazerleri ateşle, galaksiyi koru', href: 'games/uzay/', image: 'assets/covers/uzay-v2.webp', category: 'action', search: 'uzay savaş gemi galaksi 3d lazer asteroit', size: 'big' },
   { id: 'hafiza', title: 'Hafıza Kartları', tagline: 'Eş kartları bul', href: 'games/hafiza/', image: 'assets/covers/hafiza.webp', category: 'puzzle', search: 'eş bul' },
   { id: 'dort-tas', title: 'Dört Taş', tagline: 'Taşını bırak, dördünü sırala', href: 'games/dort-tas/', image: 'assets/covers/dort-tas.webp', category: 'table', search: 'dört taş dört bağla bağlantı oyunu arkadaş bot', friends: 'Çevrimiçi ya da tek ekran' },
   { id: 'mayin-tarlasi', title: 'Mayın Tarlası', tagline: 'Dikkat ve mantık', href: 'games/mayin-tarlasi/', image: 'assets/covers/mayin-tarlasi.webp', category: 'puzzle', search: 'minesweeper dikkat' },
-  { id: 'parkur', title: '3D Parkur', tagline: 'Zıpla, kay, engelleri aş', href: 'games/parkur/', image: 'assets/covers/parkur.webp', category: 'action', search: 'parkur koşu çatı 3d altın koş koşucu', plain: true },
+  { id: 'parkur', title: '3D Parkur', tagline: 'Zıpla, kay, engelleri aş', href: 'games/parkur/', image: 'assets/covers/parkur-v2.webp', category: 'action', search: 'parkur koşu çatı 3d altın koş koşucu' },
   { id: 'sekil', title: 'Şekil Birleştir', tagline: 'Parçaları yerleştir', href: 'games/sekil/', image: 'assets/covers/sekil.webp', category: 'puzzle', search: 'blok' },
   { id: 'xox', title: 'XOX', tagline: 'İki kişilik klasik', href: 'games/xox/', image: 'assets/covers/xox.webp', category: 'table', search: 'üç taş arkadaş iki kişi tic tac toe', friends: 'Tek ekranda iki kişi' },
   { id: 'balon-patlat', title: 'Balon Patlat', tagline: 'İşlemi çöz, dartı fırlat', href: 'games/balon-patlat/', image: 'assets/covers/balon-patlat.webp', category: 'puzzle', search: 'balon patlat toplama matematik dart sayı işlem hızlı' },
-  { id: 'mini-golf', title: '3D Mini Golf', tagline: 'Nişan al, çek ve bırak', href: 'games/mini-golf/', image: 'assets/covers/mini-golf.webp', category: 'action', search: 'mini golf 3d spor top sapan delik par', plain: true },
-  { id: 'blok-kirici', title: '3D Blok Kırıcı', tagline: 'Enerji topunu sektir, blokları kır', href: 'games/blok-kirici/', image: 'assets/covers/blok-kirici.webp', category: 'action', search: 'blok kırıcı tuğla kırma 3d neon raket', plain: true },
-  { id: 'denge-topu', title: '3D Denge Topu', tagline: 'Yuvarlan, engellerden kaç, düşme', href: 'games/denge-topu/', image: 'assets/covers/denge-topu.webp', category: 'action', search: 'denge top bilye 3d refleks yuvarlan', plain: true }
+  { id: 'mini-golf', title: '3D Mini Golf', tagline: 'Nişan al, çek ve bırak', href: 'games/mini-golf/', image: 'assets/covers/mini-golf-v2.webp', category: 'action', search: 'mini golf 3d spor top sapan delik par' },
+  { id: 'blok-kirici', title: '3D Blok Kırıcı', tagline: 'Enerji topunu sektir, blokları kır', href: 'games/blok-kirici/', image: 'assets/covers/blok-kirici-v2.webp', category: 'action', search: 'blok kırıcı tuğla kırma 3d neon raket' },
+  { id: 'denge-topu', title: '3D Denge Topu', tagline: 'Yuvarlan, engellerden kaç, düşme', href: 'games/denge-topu/', image: 'assets/covers/denge-topu-v2.webp', category: 'action', search: 'denge top bilye 3d refleks yuvarlan' }
 ];

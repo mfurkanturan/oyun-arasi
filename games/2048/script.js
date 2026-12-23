@@ -1,7 +1,7 @@
-import { syncGameOnAccountChange } from '../../cloud-sync.js?v=202612231945';
-import { confirmDialog } from '../../game-dialog.js?v=202612231945';
-import { createStage } from '../../game-stage.js?v=202612231945';
-import { SIZE, isBoard, equalBoards, shiftBoard, canMove } from './logic.js?v=202612231945';
+import { syncGameOnAccountChange } from '../../cloud-sync.js?v=202612232011';
+import { confirmDialog } from '../../game-dialog.js?v=202612232011';
+import { createStage } from '../../game-stage.js?v=202612232011';
+import { SIZE, isBoard, equalBoards, shiftBoard, canMove } from './logic.js?v=202612232011';
 
 (() => {
   'use strict';

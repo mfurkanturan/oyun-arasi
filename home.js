@@ -1,6 +1,6 @@
 // Ana sayfa: "Bugün", "Devam et" ve "Arkadaşınla oyna" kartları, kategori şeridi ve oyun ızgarası.
-import { DAILY_IDS, dailyLabel, dailyStatus } from './daily.js?v=202612231945';
-import { setupSearch } from './home-search.js?v=202612231945';
+import { DAILY_IDS, dailyLabel, dailyStatus } from './daily.js?v=202612232011';
+import { setupSearch } from './home-search.js?v=202612232011';
 
 const search = window.OyunArasiSearch;
 const library = window.OyunArasiLibrary;
@@ -65,7 +65,7 @@ function renderTile(game) {
   art.loading = 'lazy';
   const favorite = make('span', 'tile-fav', '♥');
   favorite.setAttribute('aria-hidden', 'true');
-  tile.append(art, make('span', game.plain ? 'tile-name' : 'sr-only', game.title), favorite);
+  tile.append(art, make('span', 'sr-only', game.title), favorite);
   return tile;
 }
 const tiles = games.map(renderTile);

@@ -1,8 +1,8 @@
 // Oyun sayfalarının ortak davranışları: oyun panelinin skor ve araç çubukları, favori düğmesi, öneriler ve
 // "Nasıl oynanır?" kartı. Tam ekran game-fullscreen.js'te, ekrana sığdırma game-fit.js'tedir.
-import { createFit } from './game-fit.js?v=202612231945';
-import { FULLSCREEN_OPTIONS, setupFullscreen } from './game-fullscreen.js?v=202612231945';
-import { renderRelated } from './game-related.js?v=202612231945';
+import { createFit } from './game-fit.js?v=202612232011';
+import { FULLSCREEN_OPTIONS, setupFullscreen } from './game-fullscreen.js?v=202612232011';
+import { renderRelated } from './game-related.js?v=202612232011';
 
 const gameId = document.body.dataset.game;
 const games = window.OYUN_ARASI_GAMES || [];

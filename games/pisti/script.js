@@ -1,7 +1,7 @@
-import { SUITS, RANKS, suitOf, rankOf, isRed, cardName } from '../cards.js?v=202612231945';
-import { createGame, playCard, botTurn, startNextDeal, isValidGame } from './logic.js?v=202612231945';
-import { syncGameOnAccountChange } from '../../cloud-sync.js?v=202612231945';
-import { createFlow, botDelay } from '../../game-flow.js?v=202612231945';
+import { SUITS, RANKS, suitOf, rankOf, isRed, cardName } from '../cards.js?v=202612232011';
+import { createGame, playCard, botTurn, startNextDeal, isValidGame } from './logic.js?v=202612232011';
+import { syncGameOnAccountChange } from '../../cloud-sync.js?v=202612232011';
+import { createFlow, botDelay } from '../../game-flow.js?v=202612232011';
 
 const KEY = 'oyunarasi-pisti-v1';
 const $ = selector => document.querySelector(selector);

@@ -1,8 +1,8 @@
-import { createGame, jump, slide, steer, start, pause, step } from './logic.js?v=202612231945';
-import { createParkurScene } from './scene.js?v=202612231945';
-import { audio } from './audio.js?v=202612231945';
-import { SCREEN_RIGHT, createFixedStep, createRecords, isTyping } from '../../game-runtime.js?v=202612231945';
-import { createStage } from '../../game-stage.js?v=202612231945';
+import { createGame, jump, slide, steer, start, pause, step } from './logic.js?v=202612232011';
+import { createParkurScene } from './scene.js?v=202612232011';
+import { audio } from './audio.js?v=202612232011';
+import { SCREEN_RIGHT, createFixedStep, createRecords, isTyping } from '../../game-runtime.js?v=202612232011';
+import { createStage } from '../../game-stage.js?v=202612232011';
 
 const canvas = document.getElementById('board');
 const scoreEl = document.getElementById('score');

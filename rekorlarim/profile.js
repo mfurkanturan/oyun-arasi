@@ -1,8 +1,8 @@
 // Profilim: günlük seriler, favoriler, son oynananlar ve rekorlar tek sayfada.
-import { loadFirebaseClient } from '../cloud-sync.js?v=202612231945';
-import { DAILY_IDS, dailyStatus } from '../daily.js?v=202612231945';
-import { gameTile } from '../game-related.js?v=202612231945';
-import { recordsFor } from './records.js?v=202612231945';
+import { loadFirebaseClient } from '../cloud-sync.js?v=202612232011';
+import { DAILY_IDS, dailyStatus } from '../daily.js?v=202612232011';
+import { gameTile } from '../game-related.js?v=202612232011';
+import { recordsFor } from './records.js?v=202612232011';
 
 const games = window.OYUN_ARASI_GAMES;
 const library = window.OyunArasiLibrary;

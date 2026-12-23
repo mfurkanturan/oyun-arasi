@@ -132,6 +132,11 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 .cover-platform-macera { background: linear-gradient(150deg, #ffc15a 0%, #ff7a2f 55%, #d8402a 100%); color: #2a0d05; }
 .cover-platform-macera i { grid-template-columns: repeat(3, calc(29 * var(--u))); }
 .cover-platform-macera i span { border-radius: 35%; }
+.cover-parkur { background: linear-gradient(135deg, #ff9f43 0%, #ff6b35 100%); color: #fff; }
+.cover-uzay { background: linear-gradient(135deg, #0984e3 0%, #050814 100%); color: #fff; }
+.cover-denge-topu { background: linear-gradient(135deg, #20bf6b 0%, #080a14 100%); color: #fff; }
+.cover-mini-golf { background: linear-gradient(135deg, #2ed573 0%, #16a085 100%); color: #fff; }
+.cover-blok-kirici { background: linear-gradient(135deg, #a55eea 0%, #8854d0 100%); color: #fff; }
 .cover-2048 { background: #ffcd3c; }
 .cover-2048 i { grid-template-columns: repeat(2, calc(34 * var(--u))); }
 .cover-2048 i span { height: calc(34 * var(--u)); background: #f3e6cf; }

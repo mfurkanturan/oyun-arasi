@@ -40,6 +40,11 @@ body[data-game='harfane'] { --accent: #1f7a4d; --accent-deep: #14553f; --accent-
 body[data-game='tavla'] { --accent: #b5462f; --accent-deep: #7a2c1c; --accent-soft: #f8e4db; }
 body[data-game='okey'] { --accent: #9f3eaa; --accent-deep: #602665; --accent-soft: #f3e2f5; }
 body[data-game='pisti'] { --accent: #d65338; --accent-deep: #963a29; --accent-soft: #f9e6dd; }
+body[data-game='parkur'] { --accent: #ff6b35; --accent-deep: #b33909; --accent-soft: #ffeedd; }
+body[data-game='uzay'] { --accent: #0abde3; --accent-deep: #0652dd; --accent-soft: #dff9fb; }
+body[data-game='denge-topu'] { --accent: #20bf6b; --accent-deep: #0fb9b1; --accent-soft: #e3faf0; }
+body[data-game='mini-golf'] { --accent: #2ed573; --accent-deep: #10ac84; --accent-soft: #e5fbe9; }
+body[data-game='blok-kirici'] { --accent: #8854d0; --accent-deep: #575fcf; --accent-soft: #f1edfb; }
 
 .game-page a { text-decoration: none; }
 .game-page :is(a, button, select, input, [tabindex]):focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }

@@ -29,6 +29,12 @@ Mini oyunları tek bir yerde toplayan, statik olarak GitHub Pages'te yayımlanan
 - `games/xox/`: Aynı cihazda iki kişilik XOX ve skor kaydı.
 - `games/hafiza/`: 4×4 ve 6×6 Hafıza Kartları, rekorlar ve oturum kaydı.
 - `games/mayin-tarlasi/`: Üç zorluk seviyeli Mayın Tarlası ve oyun/rekor kaydı.
+- `games/tavla/`: Tavla; bota karşı ya da aynı cihazda, üç bot seviyesi.
+- `games/parkur/`: Çatı Hattı; üç şeritli, 720 metrelik 3B zamana karşı parkur (atla, kay, şerit değiştir).
+- `games/uzay/`: 3D Uzay Avcısı; dalga dalga gelen asteroit ve dronlara karşı uzay savaşı.
+- `games/denge-topu/`: 3D Denge Topu; hızlanan topu platformda tutma ve engelden kaçma.
+- `games/mini-golf/`: 3D Mini Golf; beş delik, sapan ya da klavyeyle vuruş, en az vuruş rekoru.
+- `games/blok-kirici/`: 3D Blok Kırıcı; tünelde raketle top sektirme, çoklu top ve geniş raket güçlendirmeleri.
 - `game-runtime.js`: oyunların ortak çalışma yardımcıları (sabit adımlı döngü, ekran yönü, klavye koruması, az hareket tercihi, rekor kaydı).
 - `game-stage.js`: başlangıç, mola ve sonuç kartlarının ortak sahnesi.
 - `assets/vendor/`: hazır kütüphanelerin tek kopyası (Three.js).

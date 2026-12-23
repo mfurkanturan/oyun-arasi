@@ -51,7 +51,12 @@ const LOCAL = {
     return { furthestLevel: campaign.furthestLevel || 0, completedLevels: campaign.completed?.length || 0,
       totalStars: Object.values(campaign.stars || {}).reduce((sum, stars) => sum + (Number(stars) || 0), 0),
       bestScore: Math.max(0, ...Object.values(campaign.bestScores || {}).filter(Number.isFinite)) };
-  }
+  },
+  parkur: () => read('oyunarasi-parkur-v1') || {},
+  uzay: () => read('oyunarasi-uzay-v1') || {},
+  'denge-topu': () => read('oyunarasi-denge-topu-v1') || {},
+  'mini-golf': () => read('oyunarasi-mini-golf-v1') || {},
+  'blok-kirici': () => read('oyunarasi-blok-kirici-v1') || {}
 };
 
 const time = value => {
@@ -81,10 +86,15 @@ const FIELDS = {
   okey: [['Maç galibiyeti', 'matchWins', number], ['El galibiyeti', 'roundWins', number], ['Zor bota karşı', 'hardWins', number]],
   pisti: [['Maç galibiyeti', 'matchWins', number], ['Pişti sayısı', 'pistiCount', number], ['En yüksek skor', 'bestScore', number]],
   'dort-tas': [['Toplam galibiyet', 'wins', number], ['Bot galibiyeti', 'botWins', number], ['Zor bot galibiyeti', 'hardWins', number], ['Aynı cihaz galibiyeti', 'localWins', number], ['Beraberlik', 'draws', number]],
-  'platform-macera': [['En ileri bölüm', 'furthestLevel', value => `${number(value)} / 24`], ['Tamamlanan bölüm', 'completedLevels', number], ['Toplam yıldız', 'totalStars', value => `${number(value)} / 72`], ['En iyi skor', 'bestScore', number]]
+  'platform-macera': [['En ileri bölüm', 'furthestLevel', value => `${number(value)} / 24`], ['Tamamlanan bölüm', 'completedLevels', number], ['Toplam yıldız', 'totalStars', value => `${number(value)} / 72`], ['En iyi skor', 'bestScore', number]],
+  parkur: [['En iyi skor', 'bestScore', number], ['En uzun yol', 'bestDistance', value => `${number(value)} m`]],
+  uzay: [['En iyi skor', 'bestScore', number], ['En yüksek dalga', 'bestWave', number]],
+  'denge-topu': [['En iyi skor', 'bestScore', number], ['En uzun yol', 'bestDistance', value => `${number(value)} m`]],
+  'mini-golf': [['En az vuruş', 'bestStrokes', number]],
+  'blok-kirici': [['En iyi skor', 'bestScore', number]]
 };
 
-// Süre ve hamlede küçük olan, diğer her şeyde büyük olan değer daha iyidir.
+// Süre, hamle ve vuruşta küçük olan, diğer her şeyde büyük olan değer daha iyidir.
 function best(a, b, key = '') {
   if (a && typeof a === 'object' && !Array.isArray(a)) {
     const keys = new Set([...Object.keys(a), ...Object.keys(b && typeof b === 'object' ? b : {})]);
@@ -93,7 +103,7 @@ function best(a, b, key = '') {
   if (b && typeof b === 'object' && !Array.isArray(b)) return best(b, a, key);
   const valid = [a, b].filter(value => Number.isFinite(value));
   if (!valid.length) return a ?? b ?? null;
-  return /Ms$|Moves$/.test(key) ? Math.min(...valid) : Math.max(...valid);
+  return /(Ms|Moves|Strokes)$/.test(key) ? Math.min(...valid) : Math.max(...valid);
 }
 
 const pick = (object, path) => path.split('.').reduce((value, part) => value?.[part], object);

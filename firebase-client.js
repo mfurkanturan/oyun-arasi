@@ -90,7 +90,12 @@ export const EMPTY_GAME_STATS = Object.freeze({
   'dort-tas': { wins: 0, draws: 0, botWins: 0, hardWins: 0, localWins: 0 },
   'kelime-merdiveni': { dailyWins: 0, totalStars: 0, bestStars: 0, seriesCompleted: 0 },
   'balon-patlat': { bestScore: 0, bestCorrect: 0, bestCombo: 0, bestAccuracy: 0, bestLevel: 0 },
-  'platform-macera': { furthestLevel: 1, completedLevels: 0, totalStars: 0, bestScore: 0 }
+  'platform-macera': { furthestLevel: 1, completedLevels: 0, totalStars: 0, bestScore: 0 },
+  parkur: { bestScore: 0, bestDistance: 0 },
+  uzay: { bestScore: 0, bestWave: 1 },
+  'denge-topu': { bestScore: 0, bestDistance: 0 },
+  'mini-golf': { bestStrokes: null },
+  'blok-kirici': { bestScore: 0 }
 });
 
 // Profil belgesine oturum başına bir kez dokunulur (1 okuma + 1 yazma). Eksik oyunların

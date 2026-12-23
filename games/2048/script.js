@@ -219,13 +219,13 @@ import { SIZE, isBoard, equalBoards, shiftBoard, canMove } from './logic.js?v=ma
 
   const keyDirections = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
   window.addEventListener('keydown', event => {
+    const target = event.target;
+    if (target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return;
     const direction = keyDirections[event.key];
     if (direction) {
       event.preventDefault();
       move(direction);
     } else if ((event.key === 'z' || event.key === 'Z') && !event.repeat) {
-      const target = event.target;
-      if (target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return;
       event.preventDefault();
       undo();
     }

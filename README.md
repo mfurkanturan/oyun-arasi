@@ -37,6 +37,7 @@ Mini oyunları tek bir yerde toplayan, statik olarak GitHub Pages'te yayımlanan
 - `games/blok-kirici/`: 3D Blok Kırıcı; tünelde raketle top sektirme, çoklu top ve geniş raket güçlendirmeleri.
 - `game-runtime.js`: oyunların ortak çalışma yardımcıları (sabit adımlı döngü, ekran yönü, klavye koruması, az hareket tercihi, rekor kaydı).
 - `game-stage.js`: başlangıç, mola ve sonuç kartlarının ortak sahnesi.
+- `game-search.js`: ana sayfadaki canlı aramanın eşleştirme kuralı.
 - `assets/vendor/`: hazır kütüphanelerin tek kopyası (Three.js).
 - `ads.js`, `ads-policy.js`, `ads-config.js`, `ads.css`: reklam katmanı ve onay kuralları. Kurulum: `ADS_SETUP.md`.
 - `firebase-client.js`, `account.js`, `account.css`: ortak hesap, Firebase bağlantısı ve oyun ilerlemesi eşitlemesi.

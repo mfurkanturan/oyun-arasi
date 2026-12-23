@@ -84,4 +84,4 @@
 .search-popover-tagline { font: 500 12px 'Outfit', sans-serif; color: #7d8299; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .search-popover-arrow { color: #0a2fb5; font-size: 16px; font-weight: bold; flex: none; }
 .search-popover-empty { padding: 14px; text-align: center; color: #7d8299; font: 600 13.5px 'Outfit', sans-serif; }
-
+@media (prefers-reduced-motion: reduce) { .search-popover { animation: none; } }

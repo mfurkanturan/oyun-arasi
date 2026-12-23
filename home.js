@@ -1,3 +1,4 @@
+const search = window.OyunArasiSearch;
 const library = document.querySelector('#library-grid');
 const libraryCount = document.querySelector('#library-count');
 const libraryEmpty = document.querySelector('#library-empty');
@@ -7,7 +8,7 @@ function renderTile(game) {
   tile.className = ['tile', game.size, game.soon && 'soon', !game.image && game.cover && `cover cover-${game.cover.name}`].filter(Boolean).join(' ');
   tile.href = game.href;
   tile.dataset.category = game.category;
-  tile.dataset.search = `${game.title} ${game.search || ''}`;
+  tile.dataset.search = search.textOf(game);
   tile.dataset.title = game.title;
   tile.dataset.id = game.id;
   tile.setAttribute('aria-label', game.soon ? `${game.title} (yakında)` : game.title);
@@ -89,7 +90,7 @@ function filterCards(list, query, state, useSpecial = true) {
       || (category === 'fav' ? state.favorites.has(card.dataset.id)
         : category === 'recent' ? state.recent.has(card.dataset.id)
           : categories.includes(category));
-    const matchesSearch = !query || card.dataset.search.toLocaleLowerCase('tr-TR').includes(query);
+    const matchesSearch = !query || search.matches(card.dataset.search, query);
     card.hidden = !matchesCategory || !matchesSearch;
     if (!card.hidden) visibleCount += 1;
   }
@@ -169,101 +170,79 @@ document.querySelector('[data-show-all]').addEventListener('click', event => {
   document.querySelector('#tum-oyunlar').scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 
-// Canlı arama açılır kartı (Instant Search Popover)
-let popover = null;
-function getSearchPopover() {
-  if (popover) return popover;
-  popover = document.createElement('div');
-  popover.className = 'search-popover';
-  popover.setAttribute('role', 'listbox');
+// Canlı arama: yazarken en iyi dört oyun kutunun altında açılır; ↑ ↓ ile gezilir, Enter seçili oyunu açar.
+const popover = Object.assign(document.createElement('div'), { className: 'search-popover', id: 'search-popover', hidden: true });
+let activeOption = -1;
+popover.setAttribute('role', 'listbox');
+popover.setAttribute('aria-label', 'Oyun önerileri');
+searchInput.form.append(popover);
+for (const [name, value] of Object.entries({ role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': 'false', 'aria-controls': popover.id })) searchInput.setAttribute(name, value);
+const options = () => [...popover.querySelectorAll('.search-popover-item')];
+
+function closePopover() {
   popover.hidden = true;
-  searchInput.form?.append(popover);
-  return popover;
+  activeOption = -1;
+  searchInput.setAttribute('aria-expanded', 'false');
+  searchInput.removeAttribute('aria-activedescendant');
+}
+
+function setActiveOption(index) {
+  activeOption = index;
+  options().forEach((option, i) => {
+    option.classList.toggle('active', i === index);
+    option.setAttribute('aria-selected', String(i === index));
+  });
+  if (index >= 0) searchInput.setAttribute('aria-activedescendant', `search-option-${index}`);
+  else searchInput.removeAttribute('aria-activedescendant');
+}
+
+function renderOption(game, index) {
+  const span = (name, text) => Object.assign(document.createElement('span'), { className: `search-popover-${name}`, textContent: text });
+  const item = Object.assign(document.createElement('a'), { className: 'search-popover-item', id: `search-option-${index}`, href: game.href, tabIndex: -1 });
+  item.setAttribute('role', 'option');
+  const meta = span('meta', '');
+  meta.append(span('title', game.title), span('tagline', game.tagline || 'Hemen oyna'));
+  const arrow = span('arrow', '→');
+  arrow.setAttribute('aria-hidden', 'true');
+  item.append(Object.assign(document.createElement('img'), { className: 'search-popover-thumb', src: game.image || 'favicon.svg', alt: '' }), meta, arrow);
+  return item;
 }
 
 function updateSearchPopover() {
-  const query = searchInput.value.trim().toLocaleLowerCase('tr-TR');
-  const box = getSearchPopover();
-  if (!query) {
-    box.hidden = true;
-    box.innerHTML = '';
-    return;
-  }
-
-  const allGames = window.OYUN_ARASI_GAMES || [];
-  const matches = allGames.filter(g => {
-    const text = `${g.title} ${g.tagline || ''} ${g.search || ''}`.toLocaleLowerCase('tr-TR');
-    return text.includes(query);
-  }).slice(0, 4);
-
-  if (matches.length === 0) {
-    box.innerHTML = '<div class="search-popover-empty">Eşleşen oyun bulunamadı</div>';
-    box.hidden = false;
-    return;
-  }
-
-  box.innerHTML = '';
-  matches.forEach((game, idx) => {
-    const item = document.createElement('a');
-    item.className = 'search-popover-item';
-    item.href = game.href;
-    item.setAttribute('role', 'option');
-    if (idx === 0) item.classList.add('active');
-
-    const thumb = document.createElement('img');
-    thumb.className = 'search-popover-thumb';
-    thumb.src = game.image || 'favicon.svg';
-    thumb.alt = '';
-
-    const meta = document.createElement('div');
-    meta.className = 'search-popover-meta';
-    
-    const title = document.createElement('span');
-    title.className = 'search-popover-title';
-    title.textContent = game.title;
-
-    const tag = document.createElement('span');
-    tag.className = 'search-popover-tagline';
-    tag.textContent = game.tagline || 'Hemen Oyna';
-
-    meta.append(title, tag);
-
-    const arrow = document.createElement('span');
-    arrow.className = 'search-popover-arrow';
-    arrow.textContent = '→';
-
-    item.append(thumb, meta, arrow);
-    box.append(item);
-  });
-
-  box.hidden = false;
+  if (!searchInput.value.trim()) { closePopover(); return; }
+  const found = search.find(window.OYUN_ARASI_GAMES || [], searchInput.value, 4);
+  popover.replaceChildren(...(found.length
+    ? found.map(renderOption)
+    : [Object.assign(document.createElement('div'), { className: 'search-popover-empty', textContent: 'Eşleşen oyun bulunamadı' })]));
+  popover.hidden = false;
+  searchInput.setAttribute('aria-expanded', 'true');
+  setActiveOption(found.length ? 0 : -1);
 }
 
 searchInput.addEventListener('input', () => {
   updateSearchPopover();
   updateCatalog();
 });
-
-document.addEventListener('click', (e) => {
-  if (!searchInput.form?.contains(e.target) && popover) {
-    popover.hidden = true;
+document.addEventListener('click', event => { if (!searchInput.form.contains(event.target)) closePopover(); });
+searchInput.form.addEventListener('focusout', event => {
+  if (event.relatedTarget && !searchInput.form.contains(event.relatedTarget)) closePopover();
+});
+searchInput.addEventListener('keydown', event => {
+  if (popover.hidden) return;
+  if (event.key === 'Escape') closePopover();
+  else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    event.preventDefault();
+    setActiveOption(search.move(activeOption, event.key === 'ArrowDown' ? 1 : -1, options().length));
   }
 });
 
-searchInput.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && popover) {
-    popover.hidden = true;
-  }
-});
-
-// Başlıktaki arama bir form (oyun sayfalarında buraya ?q= ile gelir); açılış sayfasında Enter sayfayı yenilemesin, sonuçlara gitsin.
+// Başlıktaki arama bir form (oyun sayfalarında buraya ?q= ile gelir); açılış sayfasında Enter sayfayı yenilemesin:
+// öneri açıksa seçili oyuna, değilse sonuçlara gitsin.
 searchInput.form?.addEventListener('submit', event => {
   event.preventDefault();
-  const active = popover?.querySelector('.search-popover-item.active');
-  if (active && !popover.hidden) {
-    window.location.href = active.href;
-    return;
-  }
+  const active = popover.hidden ? null : options()[activeOption];
+  if (active) { window.location.href = active.href; return; }
+  closePopover();
   updateCatalog();
   document.querySelector('#tum-oyunlar').scrollIntoView({ behavior: 'smooth', block: 'start' });
 });

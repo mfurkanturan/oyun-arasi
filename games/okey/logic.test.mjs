@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSet, createRound, nextFace, bestArrangement, canFinish, drawFromWall, drawDiscard, discardTile, botTurn, chooseBotDiscard, isValidRound } from './logic.js';
+import { createSet, createRound, nextFace, bestArrangement, canFinish, drawFromWall, drawDiscard, discardTile, botTurn, chooseBotDiscard, isValidRound, canClaimIndicator, declareIndicator } from './logic.js';
 
 const tiles = createSet();
 const tile = (color, number, copy = 0) => tiles.find(item => !item.fake && item.color === color && item.number === number && item.id % 2 === copy);
@@ -155,3 +155,33 @@ test('gösterge hiçbir zaman sahte okey olmaz ve okey yüzü her zaman belirlid
     assert.ok(Number.isInteger(round.joker.color) && round.joker.number >= 1 && round.joker.number <= 13);
   }
 });
+
+test('gösterge taşı elinde olan oyuncu göstergeyi açabilir ve puan kazanır', () => {
+  const round = createRound(seeded(12));
+  const ind = round.indicator;
+  const matchTile = tile(ind.color, ind.number, 0).id === ind.id ? tile(ind.color, ind.number, 1) : tile(ind.color, ind.number, 0);
+  // Taşı oyuncunun eline verelim
+  round.hands[0][0] = matchTile;
+  assert.equal(canClaimIndicator(round, 0), true);
+  const claimed = declareIndicator(round, 0);
+  assert.equal(claimed.indicatorClaimed, true);
+  assert.equal(claimed.indicatorClaimer, 0);
+  assert.equal(claimed.wins[0], 1);
+  assert.equal(canClaimIndicator(claimed, 0), false);
+});
+
+test('okey taşı atarak bitildiğinde çift galibiyet (2 galibiyet) verilir', () => {
+  const indicator = tile(3, 13); // okey = siyah 1
+  const okeyTile = tile(3, 1);
+  const winningHand = [tile(0, 1), tile(1, 1), tile(2, 1), tile(0, 2), tile(0, 3), tile(0, 4),
+    tile(1, 5), tile(1, 6), tile(1, 7), tile(2, 8), tile(2, 9), tile(2, 10), tile(2, 11), tile(2, 12)];
+  const base = createRound(seeded(111));
+  const state = { ...base, phase: 'discard', turn: 0, indicator, joker: nextFace(indicator), hands: [
+    [...winningHand, okeyTile], ...base.hands.slice(1)
+  ], wins: [0, 0, 0, 0], discards: [[], [], [], []] };
+  const result = discardTile(state, 0, okeyTile.id);
+  assert.equal(result.phase, 'round-over');
+  assert.equal(result.finishType, 'okey');
+  assert.equal(result.wins[0], 2);
+});
+

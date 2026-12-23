@@ -71,10 +71,12 @@
               <div class="score-card"><span>HEDEF</span><strong>5</strong></div>
             </div>
             <div class="actions">
+              <button class="play-button play-undo" id="sound-button" type="button" aria-label="Sesi aç/kapat"><svg class="sound-icon sound-icon-on" viewBox="0 0 24 24" aria-hidden="true" width="18" height="18"><path d="M11 5L6 9H2v6h4l5 4V5z M15.5 8.5a5 5 0 0 1 0 7 M19 5a9.5 9.5 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="sound-icon sound-icon-off hidden" viewBox="0 0 24 24" aria-hidden="true" width="18" height="18"><path d="M11 5L6 9H2v6h4l5 4V5z M22 9l-6 6 M16 9l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sound-text">Ses</span></button>
               <button class="play-button play-undo" id="menu-button" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>Menü</button>
             </div>
           </div>
           <div class="board-frame">
+            <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
             <section class="game-menu" id="menu-screen" aria-labelledby="menu-title">
               <p class="game-kicker">OKEY · OYUN MENÜSÜ</p>
               <h2 id="menu-title">Istaka hazır, <em>rakipler</em> masada.</h2>
@@ -96,16 +98,26 @@
                   <button class="corner corner-br" id="discard-target" type="button" aria-label="Seçili taşı buraya at"></button>
                   <div class="okey-center">
                     <button class="deck" id="draw-wall" type="button" aria-label="Ortadaki desteden taş çek"><span class="deck-stack" aria-hidden="true"></span><span class="deck-count" id="wall-count">0</span></button>
-                    <div class="indicator"><div id="indicator-tile"></div><span>Gösterge</span></div>
+                    <div class="indicator"><div id="indicator-tile"></div><span class="indicator-label">Gösterge</span></div>
                   </div>
                 </div>
+                <div class="okey-guidance-bar" id="okey-guidance-bar">
+                  <div class="guidance-turn is-you" id="guidance-turn">🟢 Sıra Sende</div>
+                  <div class="guidance-action" id="guidance-action">Desteden çek ya da soldaki oyuncunun attığı taşı al.</div>
+                </div>
+                <div class="okey-banner hidden" id="okey-banner" role="alert"></div>
                 <div class="okey-rack" id="rack" role="group" aria-label="Istakan: taşları sürükleyerek istediğin yuvaya diz"></div>
                 <div class="okey-tools">
-                  <button class="rack-button" id="sort-series" type="button">Seri diz</button>
-                  <button class="rack-button" id="sort-pairs" type="button">Çift diz</button>
+                  <div class="rack-tools-left">
+                    <button class="rack-button" id="sort-series" type="button">Seri diz</button>
+                    <button class="rack-button" id="sort-pairs" type="button">Çift diz</button>
+                    <button class="rack-button indicator-claim-btn hidden" id="claim-indicator-button" type="button">✨ Göstergeyi Aç</button>
+                  </div>
                   <span class="tools-hint" id="tools-hint"></span>
-                  <button class="play-button play-undo" id="finish-button" type="button" hidden>Bitir</button>
-                  <button class="play-button play-new" id="discard-button" type="button" disabled>Taşı at</button>
+                  <div class="rack-tools-right">
+                    <button class="play-button finish-btn" id="finish-button" type="button" hidden>Bitir</button>
+                    <button class="play-button discard-btn" id="discard-button" type="button" disabled>Taşı at</button>
+                  </div>
                 </div>
               </div>
             </section>
